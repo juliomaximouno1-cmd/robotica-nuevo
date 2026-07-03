@@ -618,28 +618,41 @@ export default function App() {
 
       case 'modulos-educativos':
         return (
-          <div className="p-8 text-white select-none animate-fade-in max-w-6xl mx-auto">
-            <h1 className="text-4xl font-extrabold mb-2 drop-shadow-md">Módulos Educativos 📚</h1>
-            <p className="text-white mb-8 text-lg opacity-90 drop-shadow-sm font-medium">Selecciona un curso teórico para aprender robótica.</p>
+          <div className="p-8 select-none animate-fade-in max-w-6xl mx-auto">
+            <h1 className="text-4xl font-extrabold mb-2 drop-shadow-md" style={{ color: isDark ? '#ffffff' : '#0f172a' }}>Módulos Educativos 📚</h1>
+            <p className="mb-8 text-lg font-medium" style={{ color: isDark ? 'rgba(255,255,255,0.8)' : '#475569' }}>Selecciona un curso teórico para aprender robótica.</p>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
-                { id: 'historia', icon: '📜', titulo: 'Historia', descripcion: 'Descubre el apasionante origen de la robótica antigua.', color: 'from-blue-500 to-blue-400' },
-                { id: 'leyes', icon: '⚖️', titulo: 'Leyes de Asimov', descripcion: 'Las 3 leyes fundamentales que aseguran la ética robótica.', color: 'from-purple-500 to-purple-400' },
-                { id: 'queEsRobot', icon: '🤖', titulo: 'Introducción', descripcion: 'Aprende a diferenciar un robot inteligente de una máquina.', color: 'from-green-500 to-green-400' },
-                { id: 'partesRobot', icon: '🔧', titulo: 'Partes del Robot', descripcion: 'Conoce los sensores, motores y controladores.', color: 'from-orange-500 to-orange-400' },
-                { id: 'programacion', icon: '💻', titulo: 'Programación', descripcion: 'Descubre el arte computacional de programar secuencias.', color: 'from-pink-500 to-pink-400' }
+                { id: 'historia', icon: '📜', titulo: 'Historia', descripcion: 'Descubre el apasionante origen de la robótica antigua.', grad: 'linear-gradient(135deg,#3b82f6,#06b6d4)' },
+                { id: 'leyes', icon: '⚖️', titulo: 'Leyes de Asimov', descripcion: 'Las 3 leyes fundamentales que aseguran la ética robótica.', grad: 'linear-gradient(135deg,#8b5cf6,#a855f7)' },
+                { id: 'queEsRobot', icon: '🤖', titulo: 'Introducción', descripcion: 'Aprende a diferenciar un robot inteligente de una máquina.', grad: 'linear-gradient(135deg,#10b981,#34d399)' },
+                { id: 'partesRobot', icon: '🔧', titulo: 'Partes del Robot', descripcion: 'Conoce los sensores, motores y controladores.', grad: 'linear-gradient(135deg,#f97316,#fbbf24)' },
+                { id: 'programacion', icon: '💻', titulo: 'Programación', descripcion: 'Descubre el arte computacional de programar secuencias.', grad: 'linear-gradient(135deg,#ec4899,#f43f5e)' }
               ].map((mod) => (
                 <button
                   key={mod.id}
                   onClick={() => handleNav(mod.id)}
-                  className="bg-white rounded-3xl shadow-xl p-8 hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 text-left group border"
+                  className="rounded-3xl shadow-xl p-8 hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 text-left group border"
+                  style={{
+                    background: isDark ? 'rgba(255,255,255,0.06)' : '#ffffff',
+                    borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
+                    backdropFilter: 'blur(12px)',
+                  }}
                 >
-                  <div className={`bg-gradient-to-r ${mod.color} w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition-transform shadow-md select-none`}>
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition-transform shadow-md select-none"
+                    style={{ background: mod.grad }}>
                     {mod.icon}
                   </div>
-                  <h3 className="text-2xl font-bold mb-2 text-gray-800 group-hover:text-blue-600 transition-colors">{mod.titulo}</h3>
-                  <p className="text-gray-500 font-medium text-sm leading-relaxed">{mod.descripcion}</p>
-                  <div className="mt-4 flex items-center text-blue-600 font-bold text-sm">
+                  <h3 className="text-2xl font-bold mb-2 transition-colors"
+                    style={{ color: isDark ? '#ffffff' : '#0f172a' }}>
+                    {mod.titulo}
+                  </h3>
+                  <p className="font-medium text-sm leading-relaxed"
+                    style={{ color: isDark ? '#94a3b8' : '#64748b' }}>
+                    {mod.descripcion}
+                  </p>
+                  <div className="mt-4 flex items-center font-bold text-sm"
+                    style={{ color: isDark ? '#60a5fa' : '#2563eb' }}>
                     <span>Explorar teoría</span>
                     <span className="ml-2 group-hover:translate-x-2 transition-transform">→</span>
                   </div>
@@ -649,7 +662,12 @@ export default function App() {
             <div className="mt-12 text-center">
               <button
                 onClick={() => handleNav('inicio')}
-                className="bg-white/10 hover:bg-white/20 text-white border border-white/20 px-8 py-3.5 rounded-2xl font-bold transition shadow"
+                className="font-bold px-8 py-3.5 rounded-2xl transition shadow border"
+                style={{
+                  background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.9)',
+                  color: isDark ? '#ffffff' : '#0f172a',
+                  borderColor: isDark ? 'rgba(255,255,255,0.15)' : '#e2e8f0',
+                }}
               >
                 ← Volver al Inicio
               </button>

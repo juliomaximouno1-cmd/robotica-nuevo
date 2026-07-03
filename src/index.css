@@ -223,6 +223,29 @@ body {
   overflow-x: auto;
 }
 
+/* ─── Modo oscuro: tipografía módulos teóricos ───────────────────────────── */
+.dark .content h2 {
+  color: #93c5fd;
+  border-left-color: #3b82f6;
+}
+
+.dark .content h3 {
+  color: #a5b4fc;
+}
+
+.dark .content p,
+.dark .content li {
+  color: #cbd5e1;
+}
+
+.dark .content strong {
+  color: #e2e8f0;
+}
+
+.dark .content a {
+  color: #60a5fa;
+}
+
 /* ─── Glassmorphism card ─────────────────────────────────────────────────── */
 .glass-card {
   background: rgba(255, 255, 255, 0.07);
