@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoboKids - Plataforma Completa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary-50: #eff6ff;
+            --primary-100: #dbeafe;
+            --primary-400: #60a5fa;
+            --primary-500: #3b82f6;
+            --primary-600: #2563eb;
+            --primary-700: #1e40af;
+            --accent-red: #ef4444;
+            --accent-red-50: #fee2e2;
+            --accent-yellow: #f59e0b;
+            --accent-yellow-50: #fffbeb;
+            --muted: #374151;
+            --code-bg: #0f172a;
+            --code-accent: #10b981;
+            --turq: #82C1F5;
+            --turq-dark: #1D74D4;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, sans-serif;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        /* Modal: permitir desplazamiento cuando el contenido es más alto que la pantalla */
+        .modal-overlay {
+            align-items: flex-start;
+            overflow-y: auto;
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+
+        .modal-overlay>div {
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        /* Caja XP: color púrpura */
+        .xp-box-purple {
+            background-color: #7c3aed !important;
+        }
+
+        /* Estilos para la miniatura de simulación de robot */
+        .robot-sim {
+            max-width: 360px;
+            margin: 0 auto;
+        }
+
+        .robot-sim .text-3xl {
+            font-size: 1.125rem !important;
+        }
+
+        .robot-sim .text-4xl {
+            font-size: 1.25rem !important;
+        }
+
+        .robot-emoji {
+            transition: transform 220ms linear;
+            display: inline-block;
+        }
+
+        .robot-emoji[data-dir="0"] {
+            transform: rotate(0deg);
+        }
+
+        /* Derecha */
+        .robot-emoji[data-dir="1"] {
+            transform: rotate(90deg);
+        }
+
+        /* Abajo */
+        .robot-emoji[data-dir="2"] {
+            transform: rotate(180deg);
+        }
+
+        /* Izquierda */
+        .robot-emoji[data-dir="3"] {
+            transform: rotate(270deg);
+        }
+
+        .target-emoji {
+            font-size: 1.1rem;
+            display: inline-block
+        }
+
+        .star-emoji {
+            font-size: 1.1rem;
+            display: inline-block;
+            color: #f6b400
+        }
+
+        /* Sidebar / headers predominately azules */
+        .sidebar-active {
+            background: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-400) 100%);
+            color: white;
+        }
+
+        .content h2 {
+            color: var(--primary-700);
+            font-size: 1.875rem;
+            font-weight: bold;
+            margin: 2rem 0 1rem;
+        }
+
+        .content h3 {
+            color: var(--primary-600);
+            font-size: 1.5rem;
+            margin: 1.5rem 0 0.75rem;
+        }
+
+        .content p,
+        .content li {
+            color: var(--muted);
+            margin-bottom: 1rem;
+            line-height: 1.8;
+        }
+
+        .content ul {
+            margin-left: 2rem;
+        }
+
+        .content code {
+            background: var(--code-bg);
+            color: var(--code-accent);
+            padding: 0.5rem;
+            display: block;
+            border-radius: 0.5rem;
+            margin: 0.5rem 0;
+        }
+
+        /* Mapear utilidades de Tailwind usadas en el HTML a la paleta nueva */
+        .bg-purple-500,
+        .from-purple-500 {
+            background-color: var(--primary-500) !important;
+        }
+
+        .to-pink-500,
+        .bg-pink-500 {
+            background-color: var(--primary-400) !important;
+        }
+
+        .text-purple-600 {
+            color: var(--primary-600) !important;
+        }
+
+        .bg-purple-50 {
+            background-color: var(--primary-50) !important;
+        }
+
+        .bg-purple-100 {
+            background-color: var(--primary-100) !important;
+        }
+
+        .border-purple-400 {
+            border-color: var(--primary-400) !important;
+        }
+
+        .border-purple-500 {
+            border-color: var(--primary-500) !important;
+        }
+
+        .hover\:bg-purple-600:hover {
+            background-color: var(--primary-600) !important;
+        }
+
+        /* Acentos rojo */
+        .text-red-600 {
+            color: var(--accent-red) !important;
+        }
+
+        .bg-red-50 {
+            background-color: var(--accent-red-50) !important;
+        }
+
+        /* Acentos amarillo */
+        .text-yellow-700 {
+            color: var(--accent-yellow) !important;
+        }
+
+        .bg-yellow-50 {
+            background-color: var(--accent-yellow-50) !important;
+        }
+
+        .bg-yellow-100 {
+            background-color: var(--accent-yellow-50) !important;
+        }
+
+        /* Ajustes menores para elementos que usaban gradientes rosa/azul */
+        .bg-gradient-to-r.from-purple-500.to-pink-500 {
+            background: linear-gradient(90deg, var(--primary-600), var(--primary-400)) !important;
+        }
+
+        /* Mantener buen contraste donde se usaba verde/azul */
+        .bg-blue-500 {
+            background-color: var(--primary-600) !important;
+        }
+
+        .bg-blue-50 {
+            background-color: var(--primary-50) !important;
+        }
+
+        /* Estilos del Juego de Programación (Sincronizados) */
+        .game-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .grid-board {
+            width: 300px;
+            height: 300px;
+            background: #eee;
+            border: 4px solid #333;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            position: relative;
+        }
+
+        .grid-cell {
+            border: 1px solid #ccc;
+        }
+
+        #robot-player-game {
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            transition: all 0.5s;
+            z-index: 2;
+        }
+
+        .goal-game {
+            background: #90ee90;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .controls-panel {
+            flex: 1;
+            min-width: 250px;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+        }
+
+        .command-stack {
+            min-height: 50px;
+            border: 2px dashed var(--turq);
+            margin: 10px 0;
+            padding: 10px;
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            background: #fff;
+        }
+
+        .btn-cmd {
+            background: var(--turq-dark);
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .btn-run-game {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app"></div>
+    <div id="modal-container" class="fade-in"></div>
+    <script>
+            console.error("Error detectado: ", msg, url, line, col, error);
+            // Mostrar un aviso al usuario si la app no carga
+            const app = document.getElementById('app');
+            if (app && !app.innerHTML.trim()) {
+                app.innerHTML = `
+                    <div class="p-8 text-center bg-red-50 min-h-screen flex flex-col items-center justify-center">
+                        <div class="text-6xl mb-4">⚠️</div>
+                        <h1 class="text-2xl font-bold text-red-700 mb-2">¡Ups! Algo salió mal al cargar</h1>
+                        <p class="text-gray-600 mb-6">La plataforma encontró un error técnico. Intenta limpiar los datos.</p>
+                        <button onclick="localStorage.clear(); location.reload();" class="bg-red-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-red-600 transition">
+                            Limpiar y Reiniciar
+                        </button>
+                    </div>
+                `;
+            }
+            return false;
+        
+
+        // DATOS Y CONTENIDO
+        const EDU = {
+            historia: `
+                <h2>📜 Historia de la Robótica</h2>
+                <p>Desde los autómatas antiguos hasta los robots modernos de hoy, la historia de la robótica es un viaje fascinante de ingenio y perseverancia.</p>
+                <div class="grid md:grid-cols-2 gap-4 my-6">
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                        <h4 class="font-bold text-blue-700">1954: Unimate</h4>
+                        <p class="text-sm">El primer robot industrial trabaja en General Motors.</p>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                        <h4 class="font-bold text-blue-700">2002: Roomba</h4>
+                        <p class="text-sm">La robótica entra en los hogares de todo el mundo.</p>
+                    </div>
+                </div>
+                <div class="mt-8 p-6 bg-blue-50 rounded-2xl border-2 border-blue-200">
+                    <h3 class="mt-0 text-blue-700">🎯 ¡Pon a prueba tu conocimiento!</h3>
+                    <p class="text-sm text-gray-600 mb-4">¿Recuerdas quiénes fueron los pioneros? ¡Demuéstralo ahora!</p>
+                    <button onclick="startLesson(101)" class="w-full bg-blue-500 text-white p-4 rounded-xl font-bold hover:bg-blue-600 transition flex items-center justify-between shadow-lg">
+                        <span>Empezar Desafío: Historia</span>
+                        <span>▶</span>
+                    </button>
+                </div>
+            `,
+            leyes: `
+                <h2>⚖️ Las Leyes de Asimov</h2>
+                <p>El escritor Isaac Asimov creó tres leyes fundamentales para asegurar que los robots se comporten de manera ética y segura con los humanos.</p>
+                <div class="bg-purple-50 p-4 rounded-xl border-2 border-purple-100 my-6 italic text-purple-700">
+                    "Un robot no puede dañar a un ser humano o, por inacción, permitir que un ser humano sufra daño."
+                </div>
+                <div class="mt-8 p-6 bg-purple-50 rounded-2xl border-2 border-purple-200">
+                    <h3 class="mt-0 text-purple-700">🎯 ¡Pon a prueba tu conocimiento!</h3>
+                    <p class="text-sm text-gray-600 mb-4">¿Podrías ser un juez de la robótica? ¡Acepta el desafío!</p>
+                    <button onclick="startLesson(201)" class="w-full bg-purple-500 text-white p-4 rounded-xl font-bold hover:bg-purple-600 transition flex items-center justify-between shadow-lg">
+                        <span>Empezar Desafío: Leyes</span>
+                        <span>▶</span>
+                    </button>
+                </div>
+            `,
+            queEsRobot: `
+                <h2>🤖 ¿Qué es un Robot?</h2>
+                <p>Un robot es una máquina inteligente que puede sentir, pensar y actuar por sí misma. ¡Están por todas partes, ayudándonos cada día!</p>
+                <div class="grid md:grid-cols-3 gap-3 my-6 text-center">
+                    <div class="p-3 bg-green-50 rounded-lg border border-green-200">
+                        <div class="text-2xl mb-1">👀</div>
+                        <h4 class="font-bold text-xs uppercase">Siente</h4>
+                    </div>
+                    <div class="p-3 bg-green-50 rounded-lg border border-green-200">
+                        <div class="text-2xl mb-1">🧠</div>
+                        <h4 class="font-bold text-xs uppercase">Piensa</h4>
+                    </div>
+                    <div class="p-3 bg-green-50 rounded-lg border border-green-200">
+                        <div class="text-2xl mb-1">⚙️</div>
+                        <h4 class="font-bold text-xs uppercase">Actúa</h4>
+                `,
+        };
+
+        const LESSONS = [
+            {
+                id: 1, unit: "Historia", icon: "📜",
+                lessons: [
+                    {
+                        id: 101, title: "Quiz Maestro: Historia", xp: 40,
+                        activities: [
+                            { type: "selection", question: "¿En qué año se inventó la palabra 'robot'?", options: ["1920", "1954", "1970", "2002"], correct: 0, explanation: "Karel Čapek usó la palabra 'robot' en 1920 en su obra de teatro. Viene del checo 'robota' que significa trabajo forzado." },
+                            { type: "selection", question: "¿Quién es conocido como el 'Padre de la Robótica'?", options: ["Isaac Asimov", "Joseph Engelberger", "Marvin Minsky", "Leonardo da Vinci"], correct: 1, explanation: "Joseph Engelberger es conocido como el 'Padre de la Robótica' porque creó el primer robot industrial que trabajó en fábricas." },
+                            { type: "selection", question: "¿Qué robot fue el primero en explorar Marte?", options: ["Roomba", "Atlas", "Sojourner", "Shakey"], correct: 2, explanation: "¡Correcto! Sojourner fue el primer robot móvil en explorar otro planeta. ¡Envió fotos desde Marte en 1997!" },
+                            { type: "selection", question: "¿Qué famoso inventor diseñó un caballero mecánico en 1495?", options: ["Isaac Newton", "Leonardo da Vinci", "Galileo Galilei", "Nikola Tesla"], correct: 1, explanation: "¡Correcto! Leonardo da Vinci diseñó un caballero robótico en 1495 que podía sentarse, levantarse y mover los brazos." },
+                            { type: "selection", question: "¿Qué empresa creó el robot aspiradora Roomba?", options: ["Boston Dynamics", "iRobot", "Tesla", "Google"], correct: 1, explanation: "¡Correcto! iRobot, fundada por Rodney Brooks, lanzó Roomba en 2002, llevando los robots a los hogares." }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 2, unit: "Leyes", icon: "⚖️",
+                lessons: [
+                    {
+                        id: 201, title: "Quiz: Las Leyes de la Robótica", xp: 40,
+                        activities: [
+                            { type: "selection", question: "¿Cuál es la PRIMERA y más importante ley de la robótica?", options: ["Obedecer órdenes humanas", "Proteger su propia existencia", "No hacer daño a humanos", "Ser eficiente en el trabajo"], correct: 2, explanation: "La Primera Ley dice: \"Un robot no puede hacer daño a un ser humano o, por inacción, permitir que un ser humano sufra daño.\" ¡La seguridad humana es lo más importante!" },
+                            { type: "selection", question: "¿Qué debe hacer un robot si le ordenan algo que viola la Primera Ley?", options: ["Obedecer de todos modos", "Negarse a obedecer", "Pedir ayuda a otro robot", "Hacerlo más lento"], correct: 1, explanation: "La Segunda Ley dice que debe obedecer órdenes EXCEPTO si entran en conflicto con la Primera Ley. ¡Debe negarse si es peligroso!" },
+                            { type: "selection", question: "¿Quién creó las Tres Leyes de la Robótica?", options: ["Joseph Engelberger", "Isaac Asimov", "Marvin Minsky", "George Devol"], correct: 1, explanation: "Isaac Asimov, un escritor de ciencia ficción, creó las Tres Leyes de la Robótica en 1942 en sus historias." },
+                            { type: "selection", question: "¿Qué dice la Tercera Ley de la Robótica?", options: ["Debe obedecer a todos los humanos", "Debe proteger su existencia si no contradice otras leyes", "Debe ser el robot más rápido", "Debe aprender constantemente"], correct: 1, explanation: "La Tercera Ley dice que un robot debe proteger su propia existencia, siempre que esto no entre en conflicto con la Primera o Segunda Ley." },
+                            { type: "selection", question: "¿Por qué es importante tener un botón de emergencia en los robots?", options: ["Para cambiar su color", "Para apagarlo si algo sale mal", "Para hacerlo más rápido", "Para cambiar su voz"], correct: 1, explanation: "El botón de emergencia permite apagar el robot inmediatamente si algo sale mal, garantizando la seguridad de las personas." }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 3, unit: "Introducción a la Robótica", icon: "🤖",
+                lessons: [{ id: 301, title: "¿Qué es un Robot?", xp: 10, activities: [{ type: "selection", question: "¿Cuál es un robot?", options: ["PC", "Roomba", "Libro", "Silla"], correct: 1, explanation: "¡Correcto!" }] }]
+            },
+            {
+                id: 4, unit: "Partes", icon: "🔧",
+                lessons: [
+                    {
+                        id: 403, title: "Armando el Robot", xp: 30,
+                        activities: [{
+                            type: "labeling",
+                            question: "Arrastra cada parte a su ubicación correcta en el robot.",
+                            labels: ["Cerebro", "Sensores", "Motores", "Batería"],
+                            targets: [
+                                { id: 'top', label: 'Sensores', x: 50, y: 15 },
+                                { id: 'mid', label: 'Cerebro', x: 50, y: 45 },
+                                { id: 'bot', label: 'Motores', x: 50, y: 80 },
+                                { id: 'side', label: 'Batería', x: 20, y: 60 }
+                            ],
+                            explanation: "¡Excelente! Has identificado correctamente las partes fundamentales que hacen funcionar a un robot."
+                        }]
+                    },
+                    {
+                        id: 401, title: "Sensores y Actuadores", xp: 20,
+                        activities: [{ type: "selection", question: "¿Qué parte del robot funciona como sus 'ojos'?", options: ["Motores", "Sensores", "Ruedas", "Batería"], correct: 1, explanation: "¡Bien! Los sensores permiten al robot percibir lo que le rodea." }]
+                    },
+                    {
+                        id: 402, title: "El Cerebro del Robot", xp: 25,
+                        activities: [{ type: "selection", question: "Cuál es el 'cerebro' que procesa las instrucciones en un robot?", options: ["El Motor", "La Batería", "El Controlador (Microprocesador)", "El Sensor"], correct: 2, explanation: "¡Correcto! El controlador es quien toma las decisiones basadas en el programa." }]
+                    }
+                ]
+            },
+            {
+                id: 5, unit: "Programación", icon: "💻", lessons: [
+                    {
+                        id: 501, title: "Comandos Básicos", xp: 20, activities: [{
+                            type: "robotsim", question: "Agarrar la ⭐ y luego llegar a la meta (🏁)", gridSize: 5, robotStart: { x: 0, y: 0 }, star: { x: 2, y: 2 }, finish: { x: 4, y: 4 }, commands: ["adelante", "derecha", "izquierda"],
+                            hint: "Primero gira a la derecha, avanza dos veces, luego gira a la derecha otra vez para bajar a la estrella.",
+                            explanation: "¡Excelente! Has programado una secuencia de movimientos paso a paso."
+                        }]
+                    },
+                    {
+                        id: 502, title: "Rutas Óptimas", xp: 30, activities: [{
+                            type: "robotsim", question: "Llega a la meta con la menor cantidad de giros", gridSize: 6, robotStart: { x: 5, y: 5 }, star: { x: 1, y: 1 }, finish: { x: 0, y: 0 }, commands: ["adelante", "derecha", "izquierda"],
+                            hint: "A veces es mejor girar menos y avanzar más en línea recta.",
+                            explanation: "¡Muy bien! Optimizar rutas es clave en robótica industrial."
+                        }]
+                    },
+                    {
+                        id: 503, title: "Desafío de Precisión", xp: 40, activities: [{
+                            type: "robotsim", question: "Atraviesa el laberinto invisible hasta la ⭐ y la 🏁", gridSize: 4, robotStart: { x: 0, y: 3 }, star: { x: 3, y: 0 }, finish: { x: 0, y: 0 }, commands: ["adelante", "derecha", "izquierda"],
+                            hint: "Dibuja el camino en tu mente antes de poner los bloques.",
+                            explanation: "¡Dominas el pensamiento computacional!"
+                        }]
+                    }
+                ]
+            }
+        ];
+
+        const ACH = [
+            { id: "first_lesson", name: "Primera Lección", description: "Completa tu primera lección", icon: "🎯" },
+            { id: "streak_3", name: "Racha de 3 días", description: "Aprende 3 días seguidos", icon: "🔥" },
+            { id: "perfectionist", name: "Perfeccionista", description: "Completa una lección sin errores", icon: "⭐" },
+            { id: "robot_master", name: "Maestro Robot", description: "Completa todas las lecciones", icon: "🏆" },
+            { id: "xp_100", name: "100 XP", description: "Alcanza 100 puntos de experiencia", icon: "💯" }
+        ];
+
+        let S = { isLoggedIn: false, user: null, screen: 'login', module: 'inicio', lesson: null, act: 0, score: 0, feed: false, correct: false, sel: null, robot: null, seq: [], labels: {}, visited: [], hintVisible: false, leccionesOpen: false, data: { name: '', email: '', xp: 0, level: 1, streak: 0, done: [], ach: [], perfect: [], moduleLinks: {} }, lessons: [], edu: {} };
+
+        // FUNCIONES
+        function load() {
+            const d = localStorage.getItem('robo_lessons');
+            try {
+                if (d) {
+                    let parsed = JSON.parse(d);
+                    if (Array.isArray(parsed)) {
+                        S.lessons = parsed.filter(u => u !== null); // Sanitizar nulls
+                    } else {
+                        S.lessons = JSON.parse(JSON.stringify(LESSONS));
+                    }
+
+                    // Sincronización FORZADA: Reemplazar contenido si el ID coincide
+                    LESSONS.forEach(defUnit => {
+                        let existingIdx = S.lessons.findIndex(u => u && u.id === defUnit.id);
+                        if (existingIdx === -1) {
+                            S.lessons.push(JSON.parse(JSON.stringify(defUnit)));
+                        } else {
+                            // Actualizar la unidad si es de las "oficiales" (ID bajo)
+                            // O simplemente siempre actualizar el contenido pero mantener orden
+                            S.lessons[existingIdx].unit = defUnit.unit;
+                            S.lessons[existingIdx].icon = defUnit.icon;
+
+                            defUnit.lessons.forEach(defLesson => {
+                                let lIdx = S.lessons[existingIdx].lessons.findIndex(l => l.id === defLesson.id);
+                                if (lIdx === -1) {
+                                    S.lessons[existingIdx].lessons.push(JSON.parse(JSON.stringify(defLesson)));
+                                } else {
+                                    // SOBRESCRIBIR CONTENIDO PARA ACTUALIZAR PREGUNTAS
+                                    S.lessons[existingIdx].lessons[lIdx] = JSON.parse(JSON.stringify(defLesson));
+                                }
+                            });
+
+                            // Limpiar lecciones que ya no están en la definición (como el 202 que quité)
+                            S.lessons[existingIdx].lessons = S.lessons[existingIdx].lessons.filter(l =>
+                                defUnit.lessons.find(dl => dl.id === l.id)
+                            );
+                        }
+                    });
+                    S.lessons.sort((a, b) => (a.id || 0) - (b.id || 0));
+                } else {
+                    S.lessons = JSON.parse(JSON.stringify(LESSONS));
+                }
+            } catch (err) {
+                console.error("Error cargando lecciones:", err);
+                S.lessons = JSON.parse(JSON.stringify(LESSONS));
+            }
+
+            const u = localStorage.getItem('robo_user');
+            if (u) {
+                try {
+                    const userData = JSON.parse(u);
+                    S.data = { ...S.data, ...userData };
+                    if (!Array.isArray(S.data.done)) S.data.done = [];
+                    if (!Array.isArray(S.data.perfect)) S.data.perfect = [];
+                    if (!Array.isArray(S.data.ach)) S.data.ach = [];
+                    if (!S.data.moduleLinks) S.data.moduleLinks = {};
+                } catch (e) { console.error("Error cargando usuario:", e); }
+            }
+
+            const e = localStorage.getItem('robo_edu');
+            if (e) try {
+                const eduData = JSON.parse(e);
+                // Sincronizar EDU: Forzar los que están en la constante EDU
+                S.edu = { ...eduData };
+                Object.keys(EDU).forEach(key => {
+                    S.edu[key] = EDU[key]; // Forzar actualización de teoría
+                });
+            } catch (e) { }
+            if (!S.edu || Object.keys(S.edu).length === 0) S.edu = JSON.parse(JSON.stringify(EDU));
+        }
+        function save() {
+            localStorage.setItem('robo_lessons', JSON.stringify(S.lessons));
+            localStorage.setItem('robo_user', JSON.stringify(S.data));
+            localStorage.setItem('robo_edu', JSON.stringify(S.edu));
+        }
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function login(n, e) { S.isLoggedIn = true; S.user = { name: n, email: e }; S.data.name = n; S.data.email = e; S.screen = 'main'; S.module = 'inicio'; save(); render(); }
+        function logout() { if (confirm('¿Salir?')) { S.isLoggedIn = false; S.user = null; S.screen = 'login'; render(); } }
+        function nav(m) {
+            if (m === 'programacion') {
+                const progUnit = S.lessons.find(u => u.unit === 'Programación');
+                if (progUnit && progUnit.lessons.length > 0) {
+                    startLesson(progUnit.lessons[0].id);
+                    return;
+                }
+            }
+            S.module = m;
+            if (!S.visited.includes(m)) S.visited.push(m);
+            render();
+            if (m === 'programacion') setTimeout(initGameBoard, 50);
+        }
+
+        function goBack() {
+            if (window.history && window.history.length > 1) {
+                window.history.back();
+            } else {
+                nav('inicio');
+            }
+        }
+        function notify(msg) { const n = document.createElement('div'); n.className = 'fixed top-4 right-4 bg-purple-500 text-white px-6 py-4 rounded-xl shadow-2xl z-50 fade-in'; n.textContent = msg; document.body.appendChild(n); setTimeout(() => n.remove(), 3000); }
+        function complete(id, xp, perfect, correctCount, total) {
+            const alreadyDone = S.data.done.includes(id);
+            let awarded = 0;
+            if (perfect && !alreadyDone) {
+                awarded = xp;
+                S.data.done.push(id);
+                notify('¡Lección superada con éxito!');
+            }
+
+            if (awarded > 0) {
+                S.data.xp += awarded;
+                S.data.level = Math.floor(S.data.xp / 50) + 1;
+            }
+
+            if (perfect && !S.data.perfect.includes(id)) S.data.perfect.push(id);
+
+            if (S.data.done.length >= 1 && !S.data.ach.includes('first_lesson')) { S.data.ach.push('first_lesson'); notify('🎯 Primer logro!'); }
+            if (awarded > 0 && S.data.xp >= 100 && !S.data.ach.includes('xp_100')) { S.data.ach.push('xp_100'); notify('💯 100 XP!'); }
+            if (awarded > 0) notify(`+${awarded} XP`);
+            save();
+        }
+
+        // RENDERS
+        function rLogin() {
+            return `
+                <div class="min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, var(--primary-600) 0%, var(--accent-red) 100%);">
+                    <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full fade-in">
+                        <div class="text-center mb-6">
+                            <div class="text-6xl">🤖</div>
+                            <h1 class="text-3xl font-bold mt-4">RoboKids</h1>
+                            <p class="text-gray-600 mt-2">Bienvenido — inicia sesión para continuar</p>
+                        </div>
+
+                        
+                        <div id="auth-login" class="auth-view">
+                            <form onsubmit="handleLogin(event)">
+                                <div class="mb-4">
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Nombre</label>
+                                    <input id="name" type="text" required class="w-full px-4 py-3 border-2 rounded-xl focus:border-purple-500 focus:outline-none" placeholder="Tu nombre">
+                                </div>
+                                <div class="mb-6">
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Correo Electrónico</label>
+                                    <input id="email" type="email" required class="w-full px-4 py-3 border-2 rounded-xl focus:border-purple-500 focus:outline-none" placeholder="ejemplo@correo.com">
+                                </div>
+                                <button type="submit" class="w-full bg-purple-500 text-white py-3 rounded-xl font-bold hover:bg-purple-600 mb-4">Entrar</button>
+                                
+                                <div class="flex flex-col gap-2 text-center text-sm">
+                                    <button type="button" onclick="showAuthView('auth-register')" class="text-purple-600 font-bold hover:underline">¿Eres nuevo? Inscríbete aquí</button>
+                                    <button type="button" onclick="showAuthView('auth-recovery')" class="text-gray-500 hover:text-purple-600 transition">¿Olvidaste tu nombre de usuario o correo?</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div id="auth-register" class="auth-view hidden">
+                            <div class="text-center mb-4">
+                                <h2 class="text-2xl font-bold">🤖 Registro de Alumnos</h2>
+                                <p class="text-sm text-gray-600">¡Únete a la aventura de construir el futuro!</p>
+                            </div>
+
+                            <form onsubmit="handleRegister(event)">
+                                <div class="border-t border-gray-100 pt-4 mb-4">
+                                    <div class="text-xs font-semibold text-purple-600 uppercase mb-2">Datos del Pequeño Ingeniero</div>
+
+                                    <div class="mb-3">
+                                        <label class="block text-sm font-medium text-gray-700">Nombre Completo del Niño(a)</label>
+                                        <input id="reg-child-name" type="text" required class="w-full px-3 py-2 border rounded-lg" placeholder="Ej. Juan Pérez">
+                                    </div>
+
+                                    <div class="flex gap-3 mb-3">
+                                        <div class="flex-1">
+                                            <label class="block text-sm font-medium text-gray-700">Edad</label>
+                                            <select id="reg-child-age" class="w-full px-3 py-2 border rounded-lg">
+                                                <option>6</option>
+                                                <option>7</option>
+                                                <option>8</option>
+                                                <option>9</option>
+                                                <option>10</option>
+                                                <option>11</option>
+                                                <option>12</option>
+                                            </select>
+                                        </div>
+                                        <div class="flex-1">
+                                            <label class="block text-sm font-medium text-gray-700">Grado Escolar</label>
+                                            <input id="reg-child-grade" type="text" class="w-full px-3 py-2 border rounded-lg" placeholder="Ej. 3ro Primaria">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="border-t border-gray-100 pt-4 mb-4">
+                                    <div class="text-xs font-semibold text-purple-600 uppercase mb-2">Datos del Representante</div>
+
+                                    <div class="mb-3">
+                                        <label class="block text-sm font-medium text-gray-700">Nombre del Padre/Tutor</label>
+                                        <input id="reg-parent-name" type="text" required class="w-full px-3 py-2 border rounded-lg" placeholder="Nombre completo">
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="block text-sm font-medium text-gray-700">WhatsApp de Contacto</label>
+                                        <input id="reg-parent-whatsapp" type="text" required class="w-full px-3 py-2 border rounded-lg" placeholder="Ej. 123456789">
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="block text-sm font-medium text-gray-700">Correo Electrónico</label>
+                                        <input id="reg-email" type="email" required class="w-full px-3 py-2 border rounded-lg" placeholder="correo@ejemplo.com">
+                                    </div>
+                                </div>
+
+                                <div class="border-t border-gray-100 pt-4 mb-4">
+                                    <div class="text-xs font-semibold text-purple-600 uppercase mb-2">Información Extra</div>
+                                    <div class="mb-3">
+                                        <label class="block text-sm font-medium text-gray-700">¿Presenta alguna condición médica?</label>
+                                        <textarea id="reg-medical" rows="2" class="w-full px-3 py-2 border rounded-lg" placeholder="Escribe aquí si aplica..."></textarea>
+                                    </div>
+                                    <div class="flex items-start gap-2">
+                                        <input id="reg-photos-consent" type="checkbox" class="mt-1">
+                                        <label class="text-sm text-gray-700">Autorizo el uso de fotos para fines educativos.</label>
+                                    </div>
+                                </div>
+
+                                <div class="flex gap-3">
+                                    <button type="button" onclick="showAuthView('auth-login')" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold">Volver</button>
+                                    <button type="submit" class="flex-1 bg-purple-500 text-white py-3 rounded-xl font-bold hover:bg-purple-600">🚀 INSCRIBIR AHORA</button>
+                                </div>
+                            </form>
+                `;
+        }
+
+    </script>
+</body>
+</html>

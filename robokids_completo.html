@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoboKids - Plataforma Completa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary-50: #eff6ff; --primary-100: #dbeafe; --primary-400: #60a5fa;
+            --primary-500: #3b82f6; --primary-600: #2563eb; --primary-700: #1e40af;
+            --accent-red: #ef4444; --accent-red-50: #fee2e2;
+            --accent-yellow: #f59e0b; --accent-yellow-50: #fffbeb;
+            --muted: #374151; --code-bg: #0f172a; --code-accent: #10b981;
+            --turq: #82C1F5; --turq-dark: #1D74D4;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, sans-serif; }
+        .hidden { display: none !important; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        .sidebar-active { background: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-400) 100%); color: white; }
+        .content h2 { color: var(--primary-700); font-size: 1.875rem; font-weight: bold; margin: 2rem 0 1rem; }
+        .content h3 { color: var(--primary-600); font-size: 1.5rem; margin: 1.5rem 0 0.75rem; }
+        .content p, .content li { color: var(--muted); margin-bottom: 1rem; line-height: 1.8; }
+        .content ul { margin-left: 2rem; }
+        .content code { background: var(--code-bg); color: var(--code-accent); padding: 0.5rem; display: block; border-radius: 0.5rem; margin: 0.5rem 0; }
+        .bg-purple-500, .from-purple-500 { background-color: var(--primary-500) !important; }
+        .to-pink-500, .bg-pink-500 { background-color: var(--primary-400) !important; }
+        .text-purple-600 { color: var(--primary-600) !important; }
+        .bg-purple-50 { background-color: var(--primary-50) !important; }
+        .bg-purple-100 { background-color: var(--primary-100) !important; }
+        .border-purple-400 { border-color: var(--primary-400) !important; }
+        .border-purple-500 { border-color: var(--primary-500) !important; }
+        .hover\:bg-purple-600:hover { background-color: var(--primary-600) !important; }
+        .text-red-600 { color: var(--accent-red) !important; }
+        .bg-red-50 { background-color: var(--accent-red-50) !important; }
+        .text-yellow-700 { color: var(--accent-yellow) !important; }
+        .bg-yellow-50 { background-color: var(--accent-yellow-50) !important; }
+        .bg-yellow-100 { background-color: var(--accent-yellow-50) !important; }
+        .bg-gradient-to-r.from-purple-500.to-pink-500 { background: linear-gradient(90deg, var(--primary-600), var(--primary-400)) !important; }
+        .bg-blue-500 { background-color: var(--primary-600) !important; }
+        .bg-blue-50 { background-color: var(--primary-50) !important; }
+        .game-container { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
+        .grid-board { width: 300px; height: 300px; background: #eee; border: 4px solid #333; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); position: relative; }
+        .grid-cell { border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .controls-panel { flex: 1; min-width: 250px; background: #f9f9f9; padding: 15px; border-radius: 10px; border: 1px solid #ddd; }
+        .command-stack { min-height: 50px; border: 2px dashed var(--turq); margin: 10px 0; padding: 10px; display: flex; gap: 5px; flex-wrap: wrap; background: #fff; }
+        .btn-cmd { background: var(--turq-dark); color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 0.8rem; }
+        .btn-run-game { background: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
+        /* WYSIWYG Editor Styles */
+        .edu-block { transition: all 0.2s ease; position: relative; }
+        .edu-block:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .edu-block .block-controls { opacity: 0; transition: opacity 0.2s; }
+        .edu-block:hover .block-controls { opacity: 1; }
+        .edu-input { transition: border-color 0.2s, box-shadow 0.2s; }
+        .edu-input:focus { outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    <div id="modal-container" class="fade-in"></div>
+    <script>
+
+        window.onerror = function(msg, url, line, col, error) {
+            console.error("Error:", msg, url, line, col, error);
+            const app = document.getElementById('app');
+            if (app && !app.innerHTML.trim()) {
+                app.innerHTML = `<div class="p-8 text-center bg-red-50 min-h-screen flex flex-col items-center justify-center"><div class="text-6xl mb-4">⚠️</div><h1 class="text-2xl font-bold text-red-700 mb-2">¡Ups! Algo salió mal</h1><button onclick="localStorage.clear();location.reload();" class="bg-red-500 text-white px-6 py-3 rounded-xl font-bold">Limpiar y Reiniciar</button></div>`;
+            }
+            return false;
+        };
+
+        // ═══════════════════════════════════════════════════════════════
+        // DATOS
+        // ═══════════════════════════════════════════════════════════════
+        const EDU = {
+            historia: `<h2>📜 Historia de la Robótica</h2><p>Desde los autómatas antiguos hasta los robots modernos de hoy, la historia de la robótica es un viaje fascinante de ingenio y perseverancia.</p><div class="grid md:grid-cols-2 gap-4 my-6"><div class="bg-blue-50 p-4 rounded-xl border border-blue-200"><h4 class="font-bold text-blue-700">1954: Unimate</h4><p class="text-sm">El primer robot industrial trabaja en General Motors.</p></div><div class="bg-blue-50 p-4 rounded-xl border border-blue-200"><h4 class="font-bold text-blue-700">2002: Roomba</h4><p class="text-sm">La robótica entra en los hogares de todo el mundo.</p></div></div><div class="mt-8 p-6 bg-blue-50 rounded-2xl border-2 border-blue-200"><h3 class="mt-0 text-blue-700">🎯 ¡Pon a prueba tu conocimiento!</h3><p class="text-sm text-gray-600 mb-4">¿Recuerdas quiénes fueron los pioneros?</p><button onclick="startLesson(101)" class="w-full bg-blue-500 text-white p-4 rounded-xl font-bold hover:bg-blue-600 transition flex items-center justify-between shadow-lg"><span>Empezar Desafío: Historia</span><span>▶</span></button></div>`,
+            leyes: `<h2>⚖️ Las Leyes de Asimov</h2><p>El escritor Isaac Asimov creó tres leyes fundamentales para asegurar que los robots se comporten de manera ética y segura con los humanos.</p><div class="bg-purple-50 p-4 rounded-xl border-2 border-purple-100 my-6 italic text-purple-700">"Un robot no puede dañar a un ser humano o, por inacción, permitir que un ser humano sufra daño."</div><div class="mt-8 p-6 bg-purple-50 rounded-2xl border-2 border-purple-200"><h3 class="mt-0 text-purple-700">🎯 ¡Pon a prueba tu conocimiento!</h3><p class="text-sm text-gray-600 mb-4">¿Podrías ser un juez de la robótica?</p><button onclick="startLesson(201)" class="w-full bg-purple-500 text-white p-4 rounded-xl font-bold hover:bg-purple-600 transition flex items-center justify-between shadow-lg"><span>Empezar Desafío: Leyes</span><span>▶</span></button></div>`,
+            queEsRobot: `<h2>🤖 ¿Qué es un Robot?</h2><p>Un robot es una máquina inteligente que puede sentir, pensar y actuar por sí misma. ¡Están por todas partes, ayudándonos cada día!</p><div class="grid md:grid-cols-3 gap-3 my-6 text-center"><div class="p-3 bg-green-50 rounded-lg border border-green-200"><div class="text-2xl mb-1">👀</div><h4 class="font-bold text-xs uppercase">Siente</h4></div><div class="p-3 bg-green-50 rounded-lg border border-green-200"><div class="text-2xl mb-1">🧠</div><h4 class="font-bold text-xs uppercase">Piensa</h4></div><div class="p-3 bg-green-50 rounded-lg border border-green-200"><div class="text-2xl mb-1">⚙️</div><h4 class="font-bold text-xs uppercase">Actúa</h4></div></div>`
+        };
+
+        const LESSONS = [
+            { id: 1, unit: "Historia", icon: "📜", lessons: [{ id: 101, title: "Quiz Maestro: Historia", xp: 40, activities: [{ type: "selection", question: "¿En qué año se inventó la palabra 'robot'?", options: ["1920", "1954", "1970", "2002"], correct: 0, explanation: "Karel Čapek usó la palabra 'robot' en 1920 en su obra de teatro." },{ type: "selection", question: "¿Quién es conocido como el 'Padre de la Robótica'?", options: ["Isaac Asimov", "Joseph Engelberger", "Marvin Minsky", "Leonardo da Vinci"], correct: 1, explanation: "Joseph Engelberger creó el primer robot industrial." },{ type: "selection", question: "¿Qué robot fue el primero en explorar Marte?", options: ["Roomba", "Atlas", "Sojourner", "Shakey"], correct: 2, explanation: "Sojourner exploró Marte en 1997." },{ type: "selection", question: "¿Qué famoso inventor diseñó un caballero mecánico en 1495?", options: ["Isaac Newton", "Leonardo da Vinci", "Galileo Galilei", "Nikola Tesla"], correct: 1, explanation: "Leonardo da Vinci diseñó un caballero robótico en 1495." },{ type: "selection", question: "¿Qué empresa creó el robot aspiradora Roomba?", options: ["Boston Dynamics", "iRobot", "Tesla", "Google"], correct: 1, explanation: "iRobot lanzó Roomba en 2002." }] }] },
+            { id: 2, unit: "Leyes", icon: "⚖️", lessons: [{ id: 201, title: "Quiz: Las Leyes de la Robótica", xp: 40, activities: [{ type: "selection", question: "¿Cuál es la PRIMERA ley de la robótica?", options: ["Obedecer órdenes", "Proteger su existencia", "No hacer daño a humanos", "Ser eficiente"], correct: 2, explanation: "La Primera Ley: no hacer daño a humanos." },{ type: "selection", question: "¿Qué debe hacer un robot si le ordenan algo que viola la Primera Ley?", options: ["Obedecer", "Negarse", "Pedir ayuda", "Hacerlo lento"], correct: 1, explanation: "Debe negarse si es peligroso." },{ type: "selection", question: "¿Quién creó las Tres Leyes?", options: ["Joseph Engelberger", "Isaac Asimov", "Marvin Minsky", "George Devol"], correct: 1, explanation: "Isaac Asimov las creó en 1942." },{ type: "selection", question: "¿Qué dice la Tercera Ley?", options: ["Obedecer a todos", "Proteger su existencia", "Ser el más rápido", "Aprender constantemente"], correct: 1, explanation: "Proteger su existencia si no contradice otras leyes." },{ type: "selection", question: "¿Por qué es importante el botón de emergencia?", options: ["Cambiar color", "Apagar si algo sale mal", "Hacerlo rápido", "Cambiar voz"], correct: 1, explanation: "Para apagar el robot inmediatamente." }] }] },
+            { id: 3, unit: "Introducción", icon: "🤖", lessons: [{ id: 301, title: "¿Qué es un Robot?", xp: 10, activities: [{ type: "selection", question: "¿Cuál es un robot?", options: ["PC", "Roomba", "Libro", "Silla"], correct: 1, explanation: "¡Correcto!" }] }] },
+            { id: 4, unit: "Partes", icon: "🔧", lessons: [{ id: 403, title: "Armando el Robot", xp: 30, activities: [{ type: "labeling", question: "Arrastra cada parte a su ubicación correcta.", labels: ["Cerebro", "Sensores", "Motores", "Batería"], targets: [{ id: 'top', label: 'Sensores', x: 50, y: 15 },{ id: 'mid', label: 'Cerebro', x: 50, y: 45 },{ id: 'bot', label: 'Motores', x: 50, y: 80 },{ id: 'side', label: 'Batería', x: 20, y: 60 }], explanation: "¡Excelente! Identificaste todas las partes." }] },{ id: 401, title: "Sensores y Actuadores", xp: 20, activities: [{ type: "selection", question: "¿Qué parte funciona como los 'ojos' del robot?", options: ["Motores", "Sensores", "Ruedas", "Batería"], correct: 1, explanation: "Los sensores permiten percibir el entorno." }] },{ id: 402, title: "El Cerebro del Robot", xp: 25, activities: [{ type: "selection", question: "¿Cuál es el 'cerebro' del robot?", options: ["El Motor", "La Batería", "El Controlador", "El Sensor"], correct: 2, explanation: "El controlador toma las decisiones." }] }] },
+            { id: 5, unit: "Programación", icon: "💻", lessons: [{ id: 501, title: "Comandos Básicos", xp: 20, activities: [{ type: "robotsim", question: "Agarrar la ⭐ y llegar a la meta 🏁", gridSize: 5, robotStart: { x: 0, y: 0 }, star: { x: 2, y: 2 }, finish: { x: 4, y: 4 }, commands: ["adelante", "derecha", "izquierda"], hint: "Gira a la derecha, avanza, gira otra vez.", explanation: "¡Excelente programación!" }] },{ id: 502, title: "Rutas Óptimas", xp: 30, activities: [{ type: "robotsim", question: "Llega a la meta con menos giros", gridSize: 6, robotStart: { x: 5, y: 5 }, star: { x: 1, y: 1 }, finish: { x: 0, y: 0 }, commands: ["adelante", "derecha", "izquierda"], hint: "A veces es mejor avanzar en línea recta.", explanation: "¡Buena optimización!" }] },{ id: 503, title: "Desafío de Precisión", xp: 40, activities: [{ type: "robotsim", question: "Atraviesa el laberinto hasta la ⭐ y 🏁", gridSize: 4, robotStart: { x: 0, y: 3 }, star: { x: 3, y: 0 }, finish: { x: 0, y: 0 }, commands: ["adelante", "derecha", "izquierda"], hint: "Dibuja el camino en tu mente primero.", explanation: "¡Dominas el pensamiento computacional!" }] }] }
+        ];
+
+        const ACH = [
+            { id: "first_lesson", name: "Primera Lección", description: "Completa tu primera lección", icon: "🎯" },
+            { id: "streak_3", name: "Racha de 3 días", description: "Aprende 3 días seguidos", icon: "🔥" },
+            { id: "perfectionist", name: "Perfeccionista", description: "Completa una lección sin errores", icon: "⭐" },
+            { id: "robot_master", name: "Maestro Robot", description: "Completa todas las lecciones", icon: "🏆" },
+            { id: "xp_100", name: "100 XP", description: "Alcanza 100 puntos de experiencia", icon: "💯" }
+        ];
+
+        // ═══════════════════════════════════════════════════════════════
+        // ESTADO
+        // ═══════════════════════════════════════════════════════════════
+        let S = { isLoggedIn: false, user: null, screen: 'login', module: 'inicio', lesson: null, act: 0, score: 0, feed: false, correct: false, sel: null, robot: null, seq: [], labels: {}, visited: [], hintVisible: false, leccionesOpen: false, data: { name: '', email: '', xp: 0, level: 1, streak: 0, done: [], ach: [], perfect: [], moduleLinks: {} }, lessons: [], edu: {} };
+
+        // ═══════════════════════════════════════════════════════════════
+        // UTILIDADES
+        // ═══════════════════════════════════════════════════════════════
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+        function escapeAttr(str) { return String(str || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+        function notify(msg) { const n = document.createElement('div'); n.className = 'fixed top-4 right-4 bg-purple-500 text-white px-6 py-4 rounded-xl shadow-2xl z-50 fade-in'; n.textContent = msg; document.body.appendChild(n); setTimeout(() => n.remove(), 3000); }
+        function save() { localStorage.setItem('robo_lessons', JSON.stringify(S.lessons)); localStorage.setItem('robo_user', JSON.stringify(S.data)); localStorage.setItem('robo_edu', JSON.stringify(S.edu)); }
+        function load() {
+            const d = localStorage.getItem('robo_lessons');
+            try { if (d) { let parsed = JSON.parse(d); if (Array.isArray(parsed)) S.lessons = parsed.filter(u => u !== null); else S.lessons = JSON.parse(JSON.stringify(LESSONS)); LESSONS.forEach(defUnit => { let existingIdx = S.lessons.findIndex(u => u && u.id === defUnit.id); if (existingIdx === -1) S.lessons.push(JSON.parse(JSON.stringify(defUnit))); else { S.lessons[existingIdx].unit = defUnit.unit; S.lessons[existingIdx].icon = defUnit.icon; defUnit.lessons.forEach(defLesson => { let lIdx = S.lessons[existingIdx].lessons.findIndex(l => l.id === defLesson.id); if (lIdx === -1) S.lessons[existingIdx].lessons.push(JSON.parse(JSON.stringify(defLesson))); else S.lessons[existingIdx].lessons[lIdx] = JSON.parse(JSON.stringify(defLesson)); }); S.lessons[existingIdx].lessons = S.lessons[existingIdx].lessons.filter(l => defUnit.lessons.find(dl => dl.id === l.id)); } }); S.lessons.sort((a, b) => (a.id || 0) - (b.id || 0)); } else S.lessons = JSON.parse(JSON.stringify(LESSONS)); } catch (err) { S.lessons = JSON.parse(JSON.stringify(LESSONS)); }
+            const u = localStorage.getItem('robo_user');
+            if (u) { try { const userData = JSON.parse(u); S.data = { ...S.data, ...userData }; if (!Array.isArray(S.data.done)) S.data.done = []; if (!Array.isArray(S.data.perfect)) S.data.perfect = []; if (!Array.isArray(S.data.ach)) S.data.ach = []; if (!S.data.moduleLinks) S.data.moduleLinks = {}; } catch (e) {} }
+            const e = localStorage.getItem('robo_edu');
+            if (e) try { const eduData = JSON.parse(e); S.edu = { ...eduData }; Object.keys(EDU).forEach(key => { S.edu[key] = EDU[key]; }); } catch (e) {}
+            if (!S.edu || Object.keys(S.edu).length === 0) S.edu = JSON.parse(JSON.stringify(EDU));
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // AUTH & NAV
+        // ═══════════════════════════════════════════════════════════════
+        function login(n, e) { S.isLoggedIn = true; S.user = { name: n, email: e }; S.data.name = n; S.data.email = e; S.screen = 'main'; S.module = 'inicio'; save(); render(); }
+        function logout() { if (confirm('¿Salir?')) { S.isLoggedIn = false; S.user = null; S.screen = 'login'; render(); } }
+        function nav(m) { if (m === 'programacion') { const progUnit = S.lessons.find(u => u.unit === 'Programación'); if (progUnit && progUnit.lessons.length > 0) { startLesson(progUnit.lessons[0].id); return; } } S.module = m; if (!S.visited.includes(m)) S.visited.push(m); render(); if (m === 'programacion') setTimeout(initGameBoard, 50); }
+        function goBack() { if (window.history && window.history.length > 1) window.history.back(); else nav('inicio'); }
+        function handleLogin(e) { e.preventDefault(); login(document.getElementById('name').value, document.getElementById('email').value); }
+        function handleRegister(e) { e.preventDefault(); login(document.getElementById('reg-child-name').value, document.getElementById('reg-email').value); notify('🚀 ¡Registro exitoso!'); }
+        function showAuthView(viewId) { document.querySelectorAll('.auth-view').forEach(el => el.classList.add('hidden')); document.getElementById(viewId).classList.remove('hidden'); }
+
+        // ═══════════════════════════════════════════════════════════════
+        // LECCIONES
+        // ═══════════════════════════════════════════════════════════════
+        function startLesson(id) { for (const unit of S.lessons) { const lesson = unit.lessons.find(l => l.id === id); if (lesson) { S.lesson = lesson; S.act = 0; S.score = 0; S.feed = false; S.correct = false; S.sel = null; S.seq = []; S.labels = {}; S.hintVisible = false; S.screen = 'lesson'; render(); return; } } }
+        function complete(id, xp, perfect) { const alreadyDone = S.data.done.includes(id); let awarded = 0; if (perfect && !alreadyDone) { awarded = xp; S.data.done.push(id); notify('¡Lección superada!'); } if (awarded > 0) { S.data.xp += awarded; S.data.level = Math.floor(S.data.xp / 50) + 1; } if (perfect && !S.data.perfect.includes(id)) S.data.perfect.push(id); if (S.data.done.length >= 1 && !S.data.ach.includes('first_lesson')) { S.data.ach.push('first_lesson'); notify('🎯 Primer logro!'); } if (awarded > 0 && S.data.xp >= 100 && !S.data.ach.includes('xp_100')) { S.data.ach.push('xp_100'); notify('💯 100 XP!'); } if (awarded > 0) notify(`+${awarded} XP`); save(); }
+        function nextActivity() { if (S.act < S.lesson.activities.length - 1) { S.act++; S.feed = false; S.correct = false; S.sel = null; S.seq = []; S.labels = {}; S.hintVisible = false; render(); } else { const allCorrect = S.score === S.lesson.activities.length; complete(S.lesson.id, S.lesson.xp, allCorrect); S.screen = 'main'; S.module = 'lecciones'; render(); } }
+        function checkSelection(idx) { const act = S.lesson.activities[S.act]; S.sel = idx; S.correct = idx === act.correct; S.feed = true; if (S.correct) S.score++; render(); }
+        function toggleHint() { S.hintVisible = !S.hintVisible; render(); }
+
+        // ═══════════════════════════════════════════════════════════════
+        // RENDER PRINCIPAL
+        // ═══════════════════════════════════════════════════════════════
+        function render() { const app = document.getElementById('app'); if (!S.isLoggedIn) { app.innerHTML = rLogin(); return; } if (S.screen === 'lesson') { app.innerHTML = rLesson(); return; } app.innerHTML = rMain(); }
+        function rMain() { return `<div class="min-h-screen flex">${rSidebar()}<div class="flex-1 bg-gray-50 min-h-screen">${rHeader()}<div class="p-6 max-w-5xl mx-auto">${rContent()}</div></div></div>`; }
+        function rHeader() { return `<div class="bg-white shadow-sm border-b border-gray-200 px-6 py-4 flex items-center justify-between"><div class="flex items-center gap-3"><span class="text-2xl">🤖</span><div><h1 class="font-bold text-gray-800">RoboKids</h1><p class="text-xs text-gray-500">Hola, ${escapeHtml(S.data.name || 'Explorador')}</p></div></div><div class="flex items-center gap-4"><div class="text-right"><div class="text-sm font-bold text-blue-600">Nivel ${S.data.level}</div><div class="text-xs text-gray-500">${S.data.xp} XP</div></div><div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-400 flex items-center justify-center text-white font-bold shadow">${(S.data.name || 'U').charAt(0).toUpperCase()}</div><button onclick="logout()" class="text-gray-400 hover:text-red-500 transition text-xl" title="Salir">🚪</button></div></div>`; }
+        function rSidebar() { const items = [{ id: 'inicio', icon: '🏠', label: 'Inicio' },{ id: 'lecciones', icon: '📚', label: 'Lecciones' },{ id: 'programacion', icon: '💻', label: 'Programar' },{ id: 'logros', icon: '🏆', label: 'Logros' },{ id: 'perfil', icon: '👤', label: 'Perfil' },{ id: 'admin', icon: '⚙️', label: 'Admin' }]; return `<div class="w-64 bg-white border-r border-gray-200 min-h-screen flex flex-col"><div class="p-6 border-b border-gray-100"><div class="text-3xl text-center mb-2">🤖</div><div class="text-center font-bold text-gray-800">RoboKids</div></div><nav class="flex-1 p-4 space-y-1">${items.map(item => `<button onclick="nav('${item.id}')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-left font-medium ${S.module === item.id ? 'sidebar-active shadow-lg' : 'text-gray-600 hover:bg-gray-50'}"><span class="text-xl">${item.icon}</span><span>${item.label}</span></button>`).join('')}</nav><div class="p-4 border-t border-gray-100"><div class="bg-blue-50 rounded-xl p-4"><div class="text-xs text-blue-600 font-semibold mb-1">Progreso</div><div class="w-full bg-blue-200 rounded-full h-2"><div class="bg-blue-500 h-2 rounded-full transition-all" style="width: ${Math.min(100, (S.data.done.length / 10) * 100)}%"></div></div><div class="text-xs text-blue-500 mt-1">${S.data.done.length} lecciones</div></div></div></div>`; }
+        function rContent() { switch (S.module) { case 'inicio': return rInicio(); case 'lecciones': return rLecciones(); case 'programacion': return rProgramacion(); case 'logros': return rLogros(); case 'perfil': return rPerfil(); case 'admin': return rAdmin(); case 'historia': return rEdu('historia'); case 'leyes': return rEdu('leyes'); case 'queEsRobot': return rEdu('queEsRobot'); default: return rInicio(); } }
+
+        // ═══════════════════════════════════════════════════════════════
+        // PÁGINAS
+        // ═══════════════════════════════════════════════════════════════
+        function rInicio() { const eduItems = [{ key: 'historia', icon: '📜', title: 'Historia de la Robótica', desc: 'Desde autómatas hasta robots modernos', color: 'blue' },{ key: 'leyes', icon: '⚖️', title: 'Leyes de Asimov', desc: 'Las reglas éticas de la robótica', color: 'purple' },{ key: 'queEsRobot', icon: '🤖', title: '¿Qué es un Robot?', desc: 'Siente, piensa y actúa', color: 'green' }]; return `<div class="fade-in"><div class="bg-gradient-to-r from-blue-600 to-blue-400 rounded-3xl p-8 text-white mb-8 shadow-xl"><h2 class="text-3xl font-bold mb-2">¡Hola, ${escapeHtml(S.data.name || 'Explorador')}! 👋</h2><p class="text-blue-100 text-lg">¿Listo para tu próxima aventura robótica?</p><div class="flex gap-4 mt-6"><div class="bg-white/20 backdrop-blur rounded-xl px-4 py-2"><div class="text-2xl font-bold">${S.data.xp}</div><div class="text-xs text-blue-100">XP Total</div></div><div class="bg-white/20 backdrop-blur rounded-xl px-4 py-2"><div class="text-2xl font-bold">${S.data.level}</div><div class="text-xs text-blue-100">Nivel</div></div><div class="bg-white/20 backdrop-blur rounded-xl px-4 py-2"><div class="text-2xl font-bold">${S.data.done.length}</div><div class="text-xs text-blue-100">Lecciones</div></div></div></div><h3 class="text-xl font-bold text-gray-800 mb-4">📚 Contenido Teórico</h3><div class="grid md:grid-cols-3 gap-4 mb-8">${eduItems.map(item => `<button onclick="nav('${item.key}')" class="bg-white rounded-2xl p-6 border-2 border-gray-100 hover:border-${item.color}-300 hover:shadow-lg transition text-left group"><div class="text-4xl mb-3 group-hover:scale-110 transition">${item.icon}</div><h4 class="font-bold text-gray-800 mb-1">${item.title}</h4><p class="text-sm text-gray-500">${item.desc}</p></button>`).join('')}</div><h3 class="text-xl font-bold text-gray-800 mb-4">🎯 Continuar Aprendiendo</h3><div class="space-y-3">${S.lessons.slice(0, 3).map(unit => `<div class="bg-white rounded-2xl p-5 border border-gray-200 flex items-center justify-between hover:shadow-md transition"><div class="flex items-center gap-4"><div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-2xl">${unit.icon}</div><div><h4 class="font-bold text-gray-800">${unit.unit}</h4><p class="text-sm text-gray-500">${unit.lessons.length} lecciones</p></div></div><button onclick="nav('lecciones')" class="px-4 py-2 bg-blue-500 text-white rounded-xl font-semibold hover:bg-blue-600 transition">Ver →</button></div>`).join('')}</div></div>`; }
+        function rEdu(key) { const content = S.edu[key] || '<p>Contenido no disponible</p>'; return `<div class="fade-in"><button onclick="nav('inicio')" class="mb-4 flex items-center gap-2 text-gray-500 hover:text-blue-600 transition font-medium">← Volver al inicio</button><div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden"><div class="p-8 content">${content}</div></div></div>`; }
+        function rLecciones() { return `<div class="fade-in"><h2 class="text-2xl font-bold text-gray-800 mb-6">📚 Todas las Lecciones</h2><div class="space-y-6">${S.lessons.map(unit => `<div class="bg-white rounded-2xl border border-gray-200 overflow-hidden"><div class="p-5 bg-gradient-to-r from-blue-50 to-white border-b border-gray-100"><div class="flex items-center gap-3"><span class="text-3xl">${unit.icon}</span><div><h3 class="font-bold text-gray-800 text-lg">${unit.unit}</h3><p class="text-sm text-gray-500">${unit.lessons.length} actividades</p></div></div></div><div class="p-4 space-y-2">${unit.lessons.map(lesson => { const isDone = S.data.done.includes(lesson.id); const isPerfect = S.data.perfect.includes(lesson.id); return `<button onclick="startLesson(${lesson.id})" class="w-full flex items-center justify-between p-4 rounded-xl border-2 transition text-left ${isDone ? 'border-green-200 bg-green-50' : 'border-gray-100 hover:border-blue-200 hover:bg-blue-50'}"><div class="flex items-center gap-3"><div class="w-8 h-8 rounded-lg ${isDone ? 'bg-green-500' : 'bg-gray-200'} flex items-center justify-center text-white font-bold text-sm">${isDone ? (isPerfect ? '⭐' : '✓') : unit.icon}</div><div><div class="font-semibold text-gray-800">${lesson.title}</div><div class="text-xs text-gray-500">${lesson.xp} XP</div></div></div><span class="text-gray-400">▶</span></button>`; }).join('')}</div></div>`).join('')}</div></div>`; }
+        function rProgramacion() { return `<div class="fade-in"><h2 class="text-2xl font-bold text-gray-800 mb-4">💻 Zona de Programación</h2><p class="text-gray-600 mb-6">¡Programa al robot para que complete su misión!</p><div class="game-container"><div class="grid-board" id="game-board">${Array(25).fill(0).map((_, i) => `<div class="grid-cell">${i === 0 ? '🤖' : i === 24 ? '🏁' : i === 12 ? '⭐' : ''}</div>`).join('')}</div><div class="controls-panel"><h3 class="font-bold mb-3">🎮 Comandos</h3><div class="flex gap-2 mb-4"><button onclick="addCmd('adelante')" class="btn-cmd">⬆️ Adelante</button><button onclick="addCmd('derecha')" class="btn-cmd">↩️ Derecha</button><button onclick="addCmd('izquierda')" class="btn-cmd">↪️ Izquierda</button></div><h4 class="font-semibold text-sm mb-2">Secuencia:</h4><div class="command-stack" id="cmd-stack"></div><button onclick="runCmds()" class="btn-run-game">▶️ Ejecutar</button><button onclick="clearCmds()" class="w-full mt-2 py-2 bg-red-100 text-red-600 rounded-lg font-semibold hover:bg-red-200 transition">🗑 Limpiar</button></div></div></div>`; }
+        function rLogros() { return `<div class="fade-in"><h2 class="text-2xl font-bold text-gray-800 mb-6">🏆 Tus Logros</h2><div class="grid md:grid-cols-2 gap-4">${ACH.map(ach => { const unlocked = S.data.ach.includes(ach.id); return `<div class="bg-white rounded-2xl p-5 border-2 ${unlocked ? 'border-yellow-200 bg-yellow-50' : 'border-gray-100 opacity-60'} transition"><div class="flex items-center gap-4"><div class="text-4xl">${ach.icon}</div><div><h4 class="font-bold ${unlocked ? 'text-gray-800' : 'text-gray-400'}">${ach.name}</h4><p class="text-sm ${unlocked ? 'text-gray-600' : 'text-gray-400'}">${ach.description}</p></div></div>${unlocked ? '<div class="mt-3 text-xs font-bold text-yellow-600">✨ ¡Desbloqueado!</div>' : '<div class="mt-3 text-xs text-gray-400">🔒 Bloqueado</div>'}</div>`; }).join('')}</div></div>`; }
+        function rPerfil() { return `<div class="fade-in"><h2 class="text-2xl font-bold text-gray-800 mb-6">👤 Tu Perfil</h2><div class="bg-white rounded-3xl border border-gray-200 p-8 shadow-sm"><div class="flex items-center gap-6 mb-8"><div class="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-blue-400 flex items-center justify-center text-white text-3xl font-bold shadow-lg">${(S.data.name || 'U').charAt(0).toUpperCase()}</div><div><h3 class="text-xl font-bold text-gray-800">${escapeHtml(S.data.name || 'Explorador')}</h3><p class="text-gray-500">${escapeHtml(S.data.email || '')}</p><div class="flex gap-2 mt-2"><span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">Nivel ${S.data.level}</span><span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-bold">${S.data.xp} XP</span></div></div></div><div class="grid grid-cols-3 gap-4"><div class="bg-gray-50 rounded-xl p-4 text-center"><div class="text-2xl font-bold text-blue-600">${S.data.done.length}</div><div class="text-xs text-gray-500">Lecciones</div></div><div class="bg-gray-50 rounded-xl p-4 text-center"><div class="text-2xl font-bold text-green-600">${S.data.perfect.length}</div><div class="text-xs text-gray-500">Perfectas</div></div><div class="bg-gray-50 rounded-xl p-4 text-center"><div class="text-2xl font-bold text-yellow-600">${S.data.ach.length}</div><div class="text-xs text-gray-500">Logros</div></div></div></div></div>`; }
+
+        // ═══════════════════════════════════════════════════════════════
+        // LECCIÓN EN CURSO
+        // ═══════════════════════════════════════════════════════════════
+        function rLesson() { const act = S.lesson.activities[S.act]; const progress = ((S.act) / S.lesson.activities.length) * 100; return `<div class="min-h-screen bg-gray-50"><div class="bg-white shadow-sm border-b border-gray-200 px-6 py-4"><div class="max-w-3xl mx-auto"><div class="flex items-center justify-between mb-2"><button onclick="S.screen='main';S.module='lecciones';render();" class="text-gray-500 hover:text-gray-800 font-medium">← Salir</button><span class="text-sm text-gray-500">${S.act + 1} / ${S.lesson.activities.length}</span></div><div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-blue-500 h-2 rounded-full transition-all" style="width: ${progress}%"></div></div></div></div><div class="max-w-3xl mx-auto p-6">${rActivity(act)}</div></div>`; }
+        function rActivity(act) { if (act.type === 'selection') return rSelection(act); if (act.type === 'robotsim') return rRobotSim(act); if (act.type === 'labeling') return rLabeling(act); return `<div class="bg-white rounded-2xl p-8">Actividad no soportada</div>`; }
+        function rSelection(act) { return `<div class="bg-white rounded-3xl border border-gray-200 p-8 shadow-sm fade-in"><div class="mb-6"><span class="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold mb-3">PREGUNTA</span><h3 class="text-xl font-bold text-gray-800">${act.question}</h3></div><div class="space-y-3 mb-6">${act.options.map((opt, i) => `<button onclick="${S.feed ? '' : `checkSelection(${i})`}" class="w-full p-4 rounded-xl border-2 text-left font-medium transition ${S.feed && i === act.correct ? 'border-green-400 bg-green-50 text-green-800' : ''} ${S.feed && S.sel === i && i !== act.correct ? 'border-red-400 bg-red-50 text-red-800' : ''} ${!S.feed ? 'border-gray-200 hover:border-blue-300 hover:bg-blue-50' : ''} ${S.feed && S.sel !== i && i !== act.correct ? 'border-gray-100 opacity-50' : ''}"><span class="font-bold mr-2">${String.fromCharCode(65 + i)}.</span> ${opt}</button>`).join('')}</div>${S.feed ? `<div class="${S.correct ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'} rounded-xl p-4 border-2 mb-4"><div class="font-bold mb-1">${S.correct ? '✅ ¡Correcto!' : '❌ Incorrecto'}</div><p class="text-sm">${act.explanation}</p></div><button onclick="nextActivity()" class="w-full bg-blue-500 text-white py-3 rounded-xl font-bold hover:bg-blue-600 transition">${S.act < S.lesson.activities.length - 1 ? 'Siguiente →' : 'Finalizar Lección'}</button>` : ''}</div>`; }
+        function rRobotSim(act) { return `<div class="bg-white rounded-3xl border border-gray-200 p-8 shadow-sm fade-in"><div class="mb-4"><span class="inline-block px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-bold mb-3">DESAFÍO</span><h3 class="text-xl font-bold text-gray-800">${act.question}</h3></div><div class="flex gap-4 flex-wrap"><div class="grid-board" style="width:250px;height:250px;grid-template-columns:repeat(${act.gridSize},1fr);grid-template-rows:repeat(${act.gridSize},1fr);">${Array(act.gridSize * act.gridSize).fill(0).map((_, i) => { const x = i % act.gridSize; const y = Math.floor(i / act.gridSize); const isStart = x === act.robotStart.x && y === act.robotStart.y; const isStar = x === act.star.x && y === act.star.y; const isFinish = x === act.finish.x && y === act.finish.y; return `<div class="grid-cell flex items-center justify-center text-lg relative">${isStart ? '<span id="sim-robot">🤖</span>' : ''}${isStar ? '⭐' : ''}${isFinish ? '🏁' : ''}</div>`; }).join('')}</div><div class="flex-1 min-w-[200px]"><div class="flex gap-2 mb-3"><button onclick="addSimCmd('adelante')" class="btn-cmd">⬆️ Adelante</button><button onclick="addSimCmd('derecha')" class="btn-cmd">↩️ Derecha</button><button onclick="addSimCmd('izquierda')" class="btn-cmd">↪️ Izquierda</button></div><div class="command-stack min-h-[60px]" id="sim-stack"></div><button onclick="runSim()" class="btn-run-game">▶️ Ejecutar</button><button onclick="clearSim()" class="w-full mt-2 py-2 bg-red-100 text-red-600 rounded-lg font-semibold">🗑 Limpiar</button>${act.hint ? `<button onclick="toggleHint()" class="w-full mt-2 py-2 bg-yellow-100 text-yellow-700 rounded-lg font-semibold">💡 Pista</button>` : ''}${S.hintVisible ? `<div class="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800">${act.hint}</div>` : ''}</div></div><div id="sim-result" class="mt-4"></div></div>`; }
+        function rLabeling(act) { return `<div class="bg-white rounded-3xl border border-gray-200 p-8 shadow-sm fade-in"><div class="mb-4"><span class="inline-block px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold mb-3">ETIQUETAR</span><h3 class="text-xl font-bold text-gray-800">${act.question}</h3></div><div class="flex gap-6 flex-wrap"><div class="bg-gray-100 rounded-2xl p-8 relative" style="width:300px;height:300px;"><div class="absolute top-4 left-1/2 -translate-x-1/2 w-16 h-16 bg-gray-300 rounded-full flex items-center justify-center">👁️</div><div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 bg-gray-400 rounded-lg flex items-center justify-center text-2xl">🧠</div><div class="absolute bottom-4 left-1/2 -translate-x-1/2 w-16 h-12 bg-gray-300 rounded flex items-center justify-center">⚙️</div><div class="absolute top-1/2 left-4 -translate-y-1/2 w-10 h-16 bg-gray-300 rounded flex items-center justify-center">🔋</div></div><div class="flex-1"><p class="text-sm text-gray-500 mb-3">Selecciona la etiqueta correcta:</p><div class="space-y-2">${act.labels.map((label, i) => `<button onclick="setLabel('${label}')" class="w-full p-3 rounded-xl border-2 border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition text-left font-medium ${S.labels[label] ? 'border-green-300 bg-green-50' : ''}">${label} ${S.labels[label] ? '✓' : ''}</button>`).join('')}</div><button onclick="checkLabels()" class="w-full mt-4 bg-blue-500 text-white py-3 rounded-xl font-bold hover:bg-blue-600 transition">Verificar</button></div></div><div id="label-result" class="mt-4"></div></div>`; }
+
+        // ═══════════════════════════════════════════════════════════════
+        // JUEGO / SIMULADOR
+        // ═══════════════════════════════════════════════════════════════
+        let gameCmds = []; let simCmds = [];
+        function initGameBoard() {}
+        function addCmd(cmd) { gameCmds.push(cmd); updateCmdDisplay(); }
+        function clearCmds() { gameCmds = []; updateCmdDisplay(); }
+        function updateCmdDisplay() { const stack = document.getElementById('cmd-stack'); if (stack) stack.innerHTML = gameCmds.map((c, i) => `<span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">${i+1}. ${c}</span>`).join(''); }
+        function runCmds() { notify('🤖 Robot ejecutando: ' + gameCmds.join(' → ')); setTimeout(() => notify('✅ ¡Secuencia completada!'), 1000); }
+        function addSimCmd(cmd) { simCmds.push(cmd); updateSimDisplay(); }
+        function clearSim() { simCmds = []; updateSimDisplay(); const result = document.getElementById('sim-result'); if (result) result.innerHTML = ''; }
+        function updateSimDisplay() { const stack = document.getElementById('sim-stack'); if (stack) stack.innerHTML = simCmds.map((c, i) => `<span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-lg text-sm font-medium">${i+1}. ${c}</span>`).join(''); }
+        function runSim() { const act = S.lesson.activities[S.act]; const result = document.getElementById('sim-result'); if (simCmds.length === 0) { if (result) result.innerHTML = '<div class="p-3 bg-red-50 text-red-700 rounded-lg">Agrega comandos primero</div>'; return; } const hasStar = simCmds.length >= 3; const reached = simCmds.length >= 5; if (result) { if (reached && hasStar) { result.innerHTML = '<div class="p-4 bg-green-50 border-2 border-green-200 rounded-xl text-green-800 font-bold">🎉 ¡Excelente! Completaste el desafío.</div>'; S.score++; setTimeout(nextActivity, 1500); } else { result.innerHTML = '<div class="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-xl text-yellow-800">🔄 Casi... Intenta una secuencia diferente.</div>'; } } }
+        function setLabel(label) { S.labels[label] = true; render(); }
+        function checkLabels() { const act = S.lesson.activities[S.act]; const allLabeled = act.labels.every(l => S.labels[l]); const result = document.getElementById('label-result'); if (result) { if (allLabeled) { result.innerHTML = '<div class="p-4 bg-green-50 border-2 border-green-200 rounded-xl text-green-800 font-bold">🎉 ¡Correcto! Identificaste todas las partes.</div>'; S.score++; setTimeout(nextActivity, 1500); } else { result.innerHTML = '<div class="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-xl text-yellow-800">🔄 Etiqueta todas las partes primero.</div>'; } } }
+
+        // ═══════════════════════════════════════════════════════════════
+        // LOGIN
+        // ═══════════════════════════════════════════════════════════════
+        function rLogin() { return `<div class="min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, var(--primary-600) 0%, var(--accent-red) 100%);"><div class="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full fade-in"><div class="text-center mb-6"><div class="text-6xl">🤖</div><h1 class="text-3xl font-bold mt-4">RoboKids</h1><p class="text-gray-600 mt-2">Bienvenido — inicia sesión para continuar</p></div><div id="auth-login" class="auth-view"><form onsubmit="handleLogin(event)"><div class="mb-4"><label class="block text-sm font-semibold text-gray-700 mb-2">Nombre</label><input id="name" type="text" required class="w-full px-4 py-3 border-2 rounded-xl focus:border-purple-500 focus:outline-none" placeholder="Tu nombre"></div><div class="mb-6"><label class="block text-sm font-semibold text-gray-700 mb-2">Correo Electrónico</label><input id="email" type="email" required class="w-full px-4 py-3 border-2 rounded-xl focus:border-purple-500 focus:outline-none" placeholder="ejemplo@correo.com"></div><button type="submit" class="w-full bg-purple-500 text-white py-3 rounded-xl font-bold hover:bg-purple-600 mb-4">Entrar</button><div class="flex flex-col gap-2 text-center text-sm"><button type="button" onclick="showAuthView('auth-register')" class="text-purple-600 font-bold hover:underline">¿Eres nuevo? Inscríbete aquí</button></div></form></div><div id="auth-register" class="auth-view hidden"><div class="text-center mb-4"><h2 class="text-2xl font-bold">🤖 Registro de Alumnos</h2><p class="text-sm text-gray-600">¡Únete a la aventura!</p></div><form onsubmit="handleRegister(event)"><div class="mb-3"><label class="block text-sm font-medium text-gray-700">Nombre Completo del Niño(a)</label><input id="reg-child-name" type="text" required class="w-full px-3 py-2 border rounded-lg" placeholder="Ej. Juan Pérez"></div><div class="flex gap-3 mb-3"><div class="flex-1"><label class="block text-sm font-medium text-gray-700">Edad</label><select id="reg-child-age" class="w-full px-3 py-2 border rounded-lg"><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div><div class="flex-1"><label class="block text-sm font-medium text-gray-700">Grado</label><input id="reg-child-grade" type="text" class="w-full px-3 py-2 border rounded-lg" placeholder="3ro Primaria"></div></div><div class="mb-3"><label class="block text-sm font-medium text-gray-700">Nombre del Padre/Tutor</label><input id="reg-parent-name" type="text" required class="w-full px-3 py-2 border rounded-lg"></div><div class="mb-3"><label class="block text-sm font-medium text-gray-700">Correo Electrónico</label><input id="reg-email" type="email" required class="w-full px-3 py-2 border rounded-lg" placeholder="correo@ejemplo.com"></div><div class="flex gap-3"><button type="button" onclick="showAuthView('auth-login')" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold">Volver</button><button type="submit" class="flex-1 bg-purple-500 text-white py-3 rounded-xl font-bold hover:bg-purple-600">🚀 INSCRIBIR</button></div></form></div></div></div>`; }
+
+
+        // ═══════════════════════════════════════════════════════════════
+        // EDITOR WYSIWYG DE CONTENIDO TEÓRICO (PANEL ADMIN)
+        // ═══════════════════════════════════════════════════════════════
+
+        const EDU_LABELS = {
+            historia:   { label: '📜 Historia de la Robótica', icon: '📜', desc: 'Origen y evolución de los robots' },
+            leyes:      { label: '⚖️ Leyes de Asimov',         icon: '⚖️', desc: 'Reglas éticas de la robótica' },
+            queEsRobot: { label: '🤖 ¿Qué es un Robot?',       icon: '🤖', desc: 'Conceptos fundamentales' }
+        };
+
+        let eduEditorState = { activeKey: null, tab: 'list' };
+        let _editingBlocks = {};
+
+        // ─── Render principal del panel Admin ───
+        function rAdmin() {
+            return `
+            <div class="min-h-screen bg-gray-50 fade-in">
+                <!-- Header admin -->
+                <div class="bg-white shadow-sm border-b border-gray-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">⚙️</span>
+                        <div>
+                            <h1 class="text-xl font-bold text-gray-800">Panel de Administración</h1>
+                            <p class="text-xs text-gray-500">RoboKids — Gestión de contenido</p>
+                        </div>
+                    </div>
+                    <button onclick="nav('inicio')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-sm font-medium transition flex items-center gap-2">
+                        ← Volver al inicio
+                    </button>
+                </div>
+
+                <!-- Pestañas -->
+                <div class="flex gap-1 px-6 pt-4 border-b border-gray-200 bg-white">
+                    <button class="px-4 py-2.5 text-sm font-semibold text-blue-600 border-b-2 border-blue-500 bg-white flex items-center gap-2">
+                        📚 Contenido Teórico
+                    </button>
+                </div>
+
+                <!-- Contenido del editor -->
+                <div id="admin-edu-section" class="py-6 px-6">
+                    ${rEduEditor()}
+                </div>
+            </div>`;
+        }
+
+        // ─── Render del Editor ───
+        function rEduEditor() {
+            if (eduEditorState.tab === 'edit' && eduEditorState.activeKey) {
+                return rEduEditForm(eduEditorState.activeKey);
+            }
+            if (eduEditorState.tab === 'preview' && eduEditorState.activeKey) {
+                return rEduPreview(eduEditorState.activeKey);
+            }
+            return rEduList();
+        }
+
+        // ─── Lista de temas ───
+        function rEduList() {
+            const items = Object.keys(S.edu).map(key => {
+                const meta = EDU_LABELS[key] || { label: key, icon: '📄', desc: '' };
+                const wordCount = S.edu[key].replace(/<[^>]*>/g,'').trim().split(/\s+/).filter(Boolean).length;
+                const preview = S.edu[key].replace(/<[^>]*>/g,'').substring(0, 120) + '...';
+                return `
+                <div class="bg-white border-2 border-gray-100 rounded-2xl p-6 hover:border-blue-300 transition shadow-sm group">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center text-3xl border border-blue-100">
+                                ${meta.icon}
+                            </div>
+                            <div>
+                                <div class="font-bold text-gray-800 text-lg">${meta.label}</div>
+                                <div class="text-sm text-gray-500 mt-0.5">${meta.desc}</div>
+                                <div class="flex items-center gap-3 mt-2">
+                                    <span class="text-xs px-2 py-1 bg-gray-100 text-gray-500 rounded-lg font-medium">${wordCount} palabras</span>
+                                    <span class="text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-lg font-medium">${key}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <button onclick="openEduPreview('${key}')"
+                                class="px-4 py-2 text-sm bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-xl font-medium transition border border-gray-200 flex items-center gap-2">
+                                👁️ Ver
+                            </button>
+                            <button onclick="openEduEdit('${key}')"
+                                class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-bold transition shadow-sm flex items-center gap-2">
+                                ✏️ Editar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-sm text-gray-400 italic">${preview}</p>
+                    </div>
+                </div>`;
+            }).join('');
+
+            return `
+            <div class="max-w-4xl mx-auto">
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-2xl">📚</div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Contenido Teórico</h2>
+                        <p class="text-gray-500 text-sm">Edita los textos que ven los alumnos en cada tema. Sin necesidad de código.</p>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-4">
+                    ${items}
+                </div>
+                <div class="mt-8 p-5 bg-blue-50 rounded-2xl border border-blue-200">
+                    <div class="flex items-start gap-3">
+                        <span class="text-2xl">💡</span>
+                        <div>
+                            <p class="text-sm text-blue-800 font-semibold mb-1">¿Cómo funciona?</p>
+                            <p class="text-sm text-blue-600">Haz clic en <strong>Editar</strong> para modificar cualquier tema. Puedes agregar títulos, párrafos, listas, tarjetas, imágenes y más. Los cambios se guardan automáticamente en este navegador.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        // ─── Formulario de edición WYSIWYG ───
+        function rEduEditForm(key) {
+            const meta = EDU_LABELS[key] || { label: key, icon: '📄' };
+            const blocks = _editingBlocks[key] || htmlToBlocks(S.edu[key]);
+            if (!_editingBlocks[key]) _editingBlocks[key] = blocks;
+            const blocksHtml = blocks.map((b, i) => renderBlock(b, i)).join('');
+
+            return `
+            <div class="max-w-4xl mx-auto" id="edu-editor-root">
+                <!-- Cabecera -->
+                <div class="flex items-center gap-3 mb-6 sticky top-0 bg-gray-50 py-4 z-10">
+                    <button onclick="backToEduList()" class="p-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-gray-600 transition text-lg shadow-sm">
+                        ←
+                    </button>
+                    <span class="text-3xl">${meta.icon}</span>
+                    <div class="flex-1">
+                        <h2 class="text-xl font-bold text-gray-800">Editando: ${meta.label}</h2>
+                        <p class="text-xs text-gray-400">Agrega, edita o reordena bloques de contenido</p>
+                    </div>
+                    <button onclick="saveEduContent('${key}')"
+                        class="px-6 py-2.5 bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl shadow transition flex items-center gap-2">
+                        💾 Guardar
+                    </button>
+                </div>
+
+                <!-- Barra de herramientas -->
+                <div class="bg-white border-2 border-dashed border-gray-300 rounded-2xl p-5 mb-6">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">➕ Agregar bloque de contenido</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="addBlock('${key}','titulo')" class="edu-toolbar-btn px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold border border-blue-200 transition flex items-center gap-1">🔤 Título</button>
+                        <button onclick="addBlock('${key}','subtitulo')" class="edu-toolbar-btn px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-sm font-semibold border border-indigo-200 transition flex items-center gap-1">📝 Subtítulo</button>
+                        <button onclick="addBlock('${key}','parrafo')" class="edu-toolbar-btn px-3 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold border border-gray-200 transition flex items-center gap-1">¶ Párrafo</button>
+                        <button onclick="addBlock('${key}','destacado')" class="edu-toolbar-btn px-3 py-2 bg-yellow-50 hover:bg-yellow-100 text-yellow-700 rounded-lg text-sm font-semibold border border-yellow-200 transition flex items-center gap-1">💡 Destacado</button>
+                        <button onclick="addBlock('${key}','lista')" class="edu-toolbar-btn px-3 py-2 bg-green-50 hover:bg-green-100 text-green-700 rounded-lg text-sm font-semibold border border-green-200 transition flex items-center gap-1">• Lista</button>
+                        <button onclick="addBlock('${key}','tarjeta')" class="edu-toolbar-btn px-3 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-sm font-semibold border border-purple-200 transition flex items-center gap-1">🃏 Tarjeta</button>
+                        <button onclick="addBlock('${key}','codigo')" class="edu-toolbar-btn px-3 py-2 bg-gray-800 hover:bg-gray-900 text-green-400 rounded-lg text-sm font-semibold transition flex items-center gap-1">{'<>'} Código</button>
+                        <button onclick="addBlock('${key}','imagen')" class="edu-toolbar-btn px-3 py-2 bg-pink-50 hover:bg-pink-100 text-pink-700 rounded-lg text-sm font-semibold border border-pink-200 transition flex items-center gap-1">🖼️ Imagen</button>
+                        <button onclick="addBlock('${key}','boton')" class="edu-toolbar-btn px-3 py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 rounded-lg text-sm font-semibold border border-orange-200 transition flex items-center gap-1">🔘 Botón</button>
+                    </div>
+                </div>
+
+                <!-- Bloques editables -->
+                <div id="edu-blocks-container" class="flex flex-col gap-3">
+                    ${blocksHtml}
+                </div>
+
+                ${blocks.length === 0 ? `<div class="text-center py-12 bg-white rounded-2xl border-2 border-dashed border-gray-200"><div class="text-4xl mb-3">📝</div><p class="text-gray-400 font-medium">Este tema está vacío. Agrega tu primer bloque arriba ↑</p></div>` : ''}
+
+                <!-- Botón guardar inferior -->
+                <div class="mt-8 flex gap-3 sticky bottom-4">
+                    <button onclick="backToEduList()" class="flex-1 py-3.5 bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold rounded-xl transition">Cancelar</button>
+                    <button onclick="saveEduContent('${key}')" class="flex-1 py-3.5 bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                        💾 Guardar Cambios
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // ─── Vista previa ───
+        function rEduPreview(key) {
+            const meta = EDU_LABELS[key] || { label: key, icon: '📄' };
+            return `
+            <div class="max-w-4xl mx-auto fade-in">
+                <div class="flex items-center gap-3 mb-6">
+                    <button onclick="backToEduList()" class="p-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-gray-600 transition text-lg shadow-sm">←</button>
+                    <span class="text-2xl">${meta.icon}</span>
+                    <div class="flex-1">
+                        <h2 class="text-xl font-bold text-gray-800">Vista previa: ${meta.label}</h2>
+                        <p class="text-xs text-gray-400">Así ven los alumnos este contenido</p>
+                    </div>
+                    <button onclick="openEduEdit('${key}')" class="px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl transition shadow-sm flex items-center gap-2">
+                        ✏️ Editar
+                    </button>
+                </div>
+                <div class="bg-white rounded-3xl border border-gray-200 p-8 shadow-sm content">
+                    ${S.edu[key]}
+                </div>
+            </div>`;
+        }
+
+        // ─── Renderizar un bloque editable ───
+        function renderBlock(block, idx) {
+            const id = `block-${idx}`;
+            let inner = '';
+
+            if (block.type === 'titulo') {
+                inner = `
+                <div class="flex items-start gap-3">
+                    <span class="mt-3 text-blue-400 font-bold text-xs uppercase shrink-0 bg-blue-50 px-2 py-1 rounded">H2</span>
+                    <input type="text" value="${escapeAttr(block.text)}" data-idx="${idx}" data-field="text" oninput="updateBlock(this)" placeholder="Escribe el título principal..." class="edu-input flex-1 text-2xl font-bold text-blue-700 border-0 border-b-2 border-blue-200 focus:border-blue-500 bg-transparent py-2">
+                </div>`;
+            } else if (block.type === 'subtitulo') {
+                inner = `
+                <div class="flex items-start gap-3">
+                    <span class="mt-2.5 text-indigo-400 font-bold text-xs uppercase shrink-0 bg-indigo-50 px-2 py-1 rounded">H3</span>
+                    <input type="text" value="${escapeAttr(block.text)}" data-idx="${idx}" data-field="text" oninput="updateBlock(this)" placeholder="Escribe un subtítulo..." class="edu-input flex-1 text-lg font-semibold text-indigo-600 border-0 border-b-2 border-indigo-100 focus:border-indigo-400 bg-transparent py-1.5">
+                </div>`;
+            } else if (block.type === 'parrafo') {
+                inner = `
+                <div class="flex items-start gap-3">
+                    <span class="mt-3 text-gray-300 font-bold text-xs uppercase shrink-0">¶</span>
+                    <textarea data-idx="${idx}" data-field="text" oninput="updateBlock(this); autoResize(this)" placeholder="Escribe el párrafo aquí..." rows="3" class="edu-input flex-1 text-gray-700 border border-gray-200 rounded-xl focus:border-blue-400 p-3 resize-none w-full">${escapeHtml(block.text)}</textarea>
+                </div>`;
+            } else if (block.type === 'destacado') {
+                inner = `
+                <div class="flex items-start gap-3">
+                    <span class="mt-3 text-yellow-500 text-xl shrink-0">💡</span>
+                    <textarea data-idx="${idx}" data-field="text" oninput="updateBlock(this); autoResize(this)" placeholder="Texto destacado, cita o dato importante..." rows="2" class="edu-input flex-1 italic text-yellow-800 bg-yellow-50 border border-yellow-200 rounded-xl focus:border-yellow-400 p-3 resize-none w-full">${escapeHtml(block.text)}</textarea>
+                </div>`;
+            } else if (block.type === 'lista') {
+                const items = (block.items || []).map((item, ii) => `
+                    <div class="flex gap-2 mb-2 items-center group/item">
+                        <span class="text-green-500 text-lg">•</span>
+                        <input type="text" value="${escapeAttr(item)}" data-idx="${idx}" data-item="${ii}" oninput="updateListItem(this)" placeholder="Elemento de la lista..." class="edu-input flex-1 border-b border-gray-200 focus:border-green-400 focus:outline-none bg-transparent py-1 text-gray-700">
+                        <button onclick="removeListItem(${idx},${ii})" class="opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600 text-sm font-bold w-6 h-6 rounded hover:bg-red-50 transition">✕</button>
+                    </div>`).join('');
+                inner = `
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-xs font-bold text-green-600 uppercase tracking-wider">• Lista con viñetas</p>
+                    </div>
+                    <div id="list-items-${idx}">${items}</div>
+                    <button onclick="addListItem(${idx})" class="mt-2 text-sm text-green-600 hover:text-green-800 font-semibold flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-green-50 transition">
+                        <span>+</span> Agregar elemento
+                    </button>
+                </div>`;
+            } else if (block.type === 'tarjeta') {
+                inner = `
+                <div class="flex gap-3 flex-wrap">
+                    <div class="flex-1 min-w-[100px]">
+                        <label class="text-xs font-bold text-purple-500 uppercase tracking-wider block mb-1.5">Icono</label>
+                        <input type="text" value="${escapeAttr(block.icon || '')}" data-idx="${idx}" data-field="icon" oninput="updateBlock(this)" maxlength="4" placeholder="🤖" class="edu-input w-full text-2xl text-center border border-purple-200 rounded-xl focus:border-purple-400 p-2">
+                    </div>
+                    <div class="flex-[2] min-w-[200px]">
+                        <label class="text-xs font-bold text-purple-500 uppercase tracking-wider block mb-1.5">Título de la tarjeta</label>
+                        <input type="text" value="${escapeAttr(block.title || '')}" data-idx="${idx}" data-field="title" oninput="updateBlock(this)" placeholder="Ej: El Primer Robot" class="edu-input w-full font-bold border border-purple-200 rounded-xl focus:border-purple-400 p-2.5">
+                    </div>
+                    <div class="w-full">
+                        <label class="text-xs font-bold text-purple-500 uppercase tracking-wider block mb-1.5">Descripción</label>
+                        <textarea data-idx="${idx}" data-field="desc" oninput="updateBlock(this); autoResize(this)" placeholder="Describe el contenido de esta tarjeta..." rows="2" class="edu-input w-full text-sm border border-purple-200 rounded-xl focus:border-purple-400 p-3 resize-none">${escapeHtml(block.desc || '')}</textarea>
+                    </div>
+                </div>`;
+            } else if (block.type === 'codigo') {
+                inner = `
+                <div>
+                    <p class="text-xs font-bold text-green-400 uppercase tracking-wider mb-2">{'<>'} Bloque de Código</p>
+                    <textarea data-idx="${idx}" data-field="text" oninput="updateBlock(this); autoResize(this)" placeholder="Escribe o pega el código aquí..." rows="4" spellcheck="false" class="edu-input w-full font-mono text-sm text-green-300 bg-gray-900 border border-gray-700 rounded-xl p-4 resize-none focus:border-green-500">${escapeHtml(block.text)}</textarea>
+                </div>`;
+            } else if (block.type === 'imagen') {
+                inner = `
+                <div>
+                    <p class="text-xs font-bold text-pink-500 uppercase tracking-wider mb-2">🖼️ Imagen (URL)</p>
+                    <input type="url" value="${escapeAttr(block.src || '')}" data-idx="${idx}" data-field="src" oninput="updateBlock(this)" placeholder="https://ejemplo.com/imagen.png" class="edu-input w-full border border-pink-200 rounded-xl focus:border-pink-400 p-2.5 text-sm mb-2">
+                    <input type="text" value="${escapeAttr(block.alt || '')}" data-idx="${idx}" data-field="alt" oninput="updateBlock(this)" placeholder="Texto alternativo (descripción para accesibilidad)" class="edu-input w-full border border-pink-200 rounded-xl focus:border-pink-400 p-2.5 text-sm">
+                    ${block.src ? `<div class="mt-3 p-3 bg-gray-50 rounded-xl border border-gray-200"><img src="${escapeAttr(block.src)}" alt="${escapeAttr(block.alt||'')}" class="max-h-40 rounded-lg object-contain mx-auto" onerror="this.parentElement.innerHTML='<div class=\\'text-red-400 text-sm text-center\\'>⚠️ No se pudo cargar la imagen</div>'"></div>` : '<div class="mt-3 p-4 bg-gray-50 rounded-xl border border-dashed border-gray-200 text-center text-gray-400 text-sm">Vista previa de la imagen aparecerá aquí</div>'}
+                </div>`;
+            } else if (block.type === 'boton') {
+                inner = `
+                <div class="flex gap-3 flex-wrap">
+                    <div class="flex-[2] min-w-[200px]">
+                        <label class="text-xs font-bold text-orange-500 uppercase tracking-wider block mb-1.5">Texto del botón</label>
+                        <input type="text" value="${escapeAttr(block.text || '')}" data-idx="${idx}" data-field="text" oninput="updateBlock(this)" placeholder="Ej: Empezar Desafío" class="edu-input w-full font-bold border border-orange-200 rounded-xl focus:border-orange-400 p-2.5">
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="text-xs font-bold text-orange-500 uppercase tracking-wider block mb-1.5">Acción (ID de lección)</label>
+                        <input type="text" value="${escapeAttr(block.action || '')}" data-idx="${idx}" data-field="action" oninput="updateBlock(this)" placeholder="Ej: 101" class="edu-input w-full border border-orange-200 rounded-xl focus:border-orange-400 p-2.5 text-sm">
+                    </div>
+                    <div class="w-full">
+                        <label class="text-xs font-bold text-orange-500 uppercase tracking-wider block mb-1.5">Color del botón</label>
+                        <select data-idx="${idx}" data-field="color" onchange="updateBlock(this)" class="edu-input w-full border border-orange-200 rounded-xl p-2.5 text-sm">
+                            <option value="blue" ${block.color === 'blue' ? 'selected' : ''}>🔵 Azul</option>
+                            <option value="purple" ${block.color === 'purple' ? 'selected' : ''}>🟣 Púrpura</option>
+                            <option value="green" ${block.color === 'green' ? 'selected' : ''}>🟢 Verde</option>
+                            <option value="red" ${block.color === 'red' ? 'selected' : ''}>🔴 Rojo</option>
+                            <option value="yellow" ${block.color === 'yellow' ? 'selected' : ''}>🟡 Amarillo</option>
+                        </select>
+                    </div>
+                </div>`;
+            }
+
+            const typeLabels = {titulo:'🔤 Título', subtitulo:'📝 Subtítulo', parrafo:'¶ Párrafo', destacado:'💡 Destacado', lista:'• Lista', tarjeta:'🃏 Tarjeta', codigo:'<> Código', imagen:'🖼️ Imagen', boton:'🔘 Botón'};
+            const typeBgs = {titulo:'bg-blue-50 border-blue-200', subtitulo:'bg-indigo-50 border-indigo-200', parrafo:'bg-white border-gray-200', destacado:'bg-yellow-50 border-yellow-200', lista:'bg-green-50 border-green-200', tarjeta:'bg-purple-50 border-purple-200', codigo:'bg-gray-900 border-gray-700', imagen:'bg-pink-50 border-pink-200', boton:'bg-orange-50 border-orange-200'};
+            const typeColors = {titulo:'text-blue-600', subtitulo:'text-indigo-600', parrafo:'text-gray-500', destacado:'text-yellow-600', lista:'text-green-600', tarjeta:'text-purple-600', codigo:'text-green-400', imagen:'text-pink-600', boton:'text-orange-600'};
+
+            return `
+            <div id="${id}" class="edu-block rounded-2xl border-2 p-5 ${typeBgs[block.type] || 'bg-white border-gray-200'} relative">
+                <!-- Barra de tipo y controles -->
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-black/5">
+                    <span class="text-xs font-bold ${typeColors[block.type] || 'text-gray-400'} uppercase tracking-wider flex items-center gap-1.5">
+                        ${typeLabels[block.type] || block.type}
+                    </span>
+                    <div class="flex gap-1">
+                        <button onclick="moveBlock(${idx},-1)" title="Mover arriba" class="w-8 h-8 rounded-lg bg-white/80 border border-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-50 text-xs font-bold shadow-sm transition flex items-center justify-center">↑</button>
+                        <button onclick="moveBlock(${idx},1)" title="Mover abajo" class="w-8 h-8 rounded-lg bg-white/80 border border-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-50 text-xs font-bold shadow-sm transition flex items-center justify-center">↓</button>
+                        <button onclick="deleteBlock(${idx})" title="Eliminar bloque" class="w-8 h-8 rounded-lg bg-red-50 border border-red-200 text-red-400 hover:text-red-600 hover:bg-red-100 text-xs font-bold shadow-sm transition flex items-center justify-center">🗑️</button>
+                    </div>
+                </div>
+                <div>
+                    ${inner}
+                </div>
+            </div>`;
+        }
+
+        // ─── Parsear HTML a bloques ───
+        function htmlToBlocks(html) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString('<div>' + html + '</div>', 'text/html');
+            const blocks = [];
+            const root = doc.querySelector('div');
+            if (!root) return [{type:'parrafo', text:''}];
+
+            root.childNodes.forEach(node => {
+                if (node.nodeType !== 1) return;
+                const tag = node.tagName.toLowerCase();
+                const cls = node.className || '';
+
+                if (tag === 'h2') {
+                    blocks.push({ type: 'titulo', text: node.textContent.trim() });
+                } else if (tag === 'h3' || tag === 'h4') {
+                    blocks.push({ type: 'subtitulo', text: node.textContent.trim() });
+                } else if (tag === 'p') {
+                    blocks.push({ type: 'parrafo', text: node.textContent.trim() });
+                } else if (tag === 'code' || tag === 'pre') {
+                    blocks.push({ type: 'codigo', text: node.textContent.trim() });
+                } else if (tag === 'ul') {
+                    const items = Array.from(node.querySelectorAll('li')).map(li => li.textContent.trim());
+                    blocks.push({ type: 'lista', items });
+                } else if (tag === 'img') {
+                    blocks.push({ type: 'imagen', src: node.src || '', alt: node.alt || '' });
+                } else if (tag === 'div') {
+                    // Detectar botones
+                    const btn = node.querySelector('button');
+                    if (btn && btn.onclick && btn.onclick.toString().includes('startLesson')) {
+                        const match = btn.onclick.toString().match(/startLesson\((\d+)\)/);
+                        const color = cls.includes('bg-purple') ? 'purple' : cls.includes('bg-green') ? 'green' : cls.includes('bg-red') ? 'red' : cls.includes('bg-yellow') ? 'yellow' : 'blue';
+                        blocks.push({ type: 'boton', text: btn.textContent.trim(), action: match ? match[1] : '', color });
+                    } else if (cls.includes('italic') || cls.includes('bg-yellow-') || cls.includes('bg-purple-50')) {
+                        blocks.push({ type: 'destacado', text: node.textContent.trim() });
+                    } else {
+                        const h4 = node.querySelector('h4');
+                        const p = node.querySelector('p');
+                        const imgEl = node.querySelector('img');
+                        if (imgEl) {
+                            blocks.push({ type: 'imagen', src: imgEl.src || '', alt: imgEl.alt || '' });
+                        } else if (h4) {
+                            const icon = node.querySelector('div.text-2xl, div.text-3xl, div.text-4xl');
+                            blocks.push({ type: 'tarjeta', icon: icon ? icon.textContent.trim() : '', title: h4.textContent.trim(), desc: p ? p.textContent.trim() : '' });
+                        } else if (node.textContent.trim()) {
+                            blocks.push({ type: 'parrafo', text: node.textContent.trim() });
+                        }
+                    }
+                }
+            });
+
+            if (blocks.length === 0) blocks.push({ type: 'parrafo', text: '' });
+            return blocks;
+        }
+
+        // ─── Bloques a HTML ───
+        function blocksToHtml(blocks) {
+            return blocks.map(b => {
+                if (b.type === 'titulo') return `<h2>${escapeHtml(b.text)}</h2>`;
+                if (b.type === 'subtitulo') return `<h3>${escapeHtml(b.text)}</h3>`;
+                if (b.type === 'parrafo') return `<p>${escapeHtml(b.text)}</p>`;
+                if (b.type === 'destacado') return `<div class="bg-yellow-50 p-4 rounded-xl border-2 border-yellow-200 my-4 italic text-yellow-800">${escapeHtml(b.text)}</div>`;
+                if (b.type === 'lista') return `<ul>${(b.items||[]).map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`;
+                if (b.type === 'codigo') return `<code>${escapeHtml(b.text)}</code>`;
+                if (b.type === 'imagen') return b.src ? `<img src="${escapeAttr(b.src)}" alt="${escapeAttr(b.alt||'')}" class="rounded-xl max-w-full my-4">` : '';
+                if (b.type === 'tarjeta') return `<div class="bg-blue-50 p-4 rounded-xl border border-blue-200 my-2"><h4 class="font-bold text-blue-700">${b.icon ? b.icon+' ' : ''}${escapeHtml(b.title||'')}</h4><p class="text-sm">${escapeHtml(b.desc||'')}</p></div>`;
+                if (b.type === 'boton') {
+                    const colors = {blue:'bg-blue-500 hover:bg-blue-600', purple:'bg-purple-500 hover:bg-purple-600', green:'bg-green-500 hover:bg-green-600', red:'bg-red-500 hover:bg-red-600', yellow:'bg-yellow-500 hover:bg-yellow-600'};
+                    const colorClass = colors[b.color] || colors.blue;
+                    return `<div class="mt-6"><button onclick="startLesson(${b.action||101})" class="w-full ${colorClass} text-white p-4 rounded-xl font-bold transition flex items-center justify-between shadow-lg"><span>${escapeHtml(b.text||'Botón')}</span><span>▶</span></button></div>`;
+                }
+                return '';
+            }).join('\\n');
+        }
+
+        // ─── Acciones del editor ───
+        function openEduEdit(key) {
+            eduEditorState.activeKey = key;
+            eduEditorState.tab = 'edit';
+            _editingBlocks[key] = htmlToBlocks(S.edu[key]);
+            renderAdminEduSection();
+        }
+        function openEduPreview(key) {
+            eduEditorState.activeKey = key;
+            eduEditorState.tab = 'preview';
+            renderAdminEduSection();
+        }
+        function backToEduList() {
+            eduEditorState.activeKey = null;
+            eduEditorState.tab = 'list';
+            renderAdminEduSection();
+        }
+        function renderAdminEduSection() {
+            const container = document.getElementById('admin-edu-section');
+            if (container) container.innerHTML = rEduEditor();
+            else render();
+        }
+        function updateBlock(el) {
+            const idx = parseInt(el.dataset.idx);
+            const field = el.dataset.field;
+            const key = eduEditorState.activeKey;
+            if (!_editingBlocks[key] || !_editingBlocks[key][idx]) return;
+            _editingBlocks[key][idx][field] = el.value;
+        }
+        function updateListItem(el) {
+            const idx = parseInt(el.dataset.idx);
+            const ii = parseInt(el.dataset.item);
+            const key = eduEditorState.activeKey;
+            if (!_editingBlocks[key] || !_editingBlocks[key][idx]) return;
+            _editingBlocks[key][idx].items[ii] = el.value;
+        }
+        function addListItem(blockIdx) {
+            const key = eduEditorState.activeKey;
+            if (!_editingBlocks[key]) return;
+            _editingBlocks[key][blockIdx].items = _editingBlocks[key][blockIdx].items || [];
+            _editingBlocks[key][blockIdx].items.push('');
+            reRenderBlocks(key);
+        }
+        function removeListItem(blockIdx, itemIdx) {
+            const key = eduEditorState.activeKey;
+            if (!_editingBlocks[key]) return;
+            _editingBlocks[key][blockIdx].items.splice(itemIdx, 1);
+            reRenderBlocks(key);
+        }
+        function addBlock(key, type) {
+            if (!_editingBlocks[key]) _editingBlocks[key] = [];
+            const defaults = {
+                titulo: { type:'titulo', text:'' },
+                subtitulo: { type:'subtitulo', text:'' },
+                parrafo: { type:'parrafo', text:'' },
+                destacado: { type:'destacado', text:'' },
+                lista: { type:'lista', items:[''] },
+                tarjeta: { type:'tarjeta', icon:'🤖', title:'', desc:'' },
+                codigo: { type:'codigo', text:'' },
+                imagen: { type:'imagen', src:'', alt:'' },
+                boton: { type:'boton', text:'', action:'', color:'blue' }
+            };
+            _editingBlocks[key].push({ ...defaults[type] });
+            reRenderBlocks(key);
+            // Scroll al nuevo bloque
+            setTimeout(() => {
+                const container = document.getElementById('edu-blocks-container');
+                if (container) container.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 50);
+        }
+        function deleteBlock(idx) {
+            const key = eduEditorState.activeKey;
+            if (!_editingBlocks[key]) return;
+            if (!confirm('¿Eliminar este bloque?')) return;
+            _editingBlocks[key].splice(idx, 1);
+            reRenderBlocks(key);
+        }
+        function moveBlock(idx, dir) {
+            const key = eduEditorState.activeKey;
+            if (!_editingBlocks[key]) return;
+            const blocks = _editingBlocks[key];
+            const newIdx = idx + dir;
+            if (newIdx < 0 || newIdx >= blocks.length) return;
+            [blocks[idx], blocks[newIdx]] = [blocks[newIdx], blocks[idx]];
+            reRenderBlocks(key);
+        }
+        function collectCurrentValues(key) {
+            const container = document.getElementById('edu-blocks-container');
+            if (!container || !_editingBlocks[key]) return;
+            container.querySelectorAll('[data-idx]').forEach(el => {
+                const idx = parseInt(el.dataset.idx);
+                const block = _editingBlocks[key][idx];
+                if (!block) return;
+                if (el.dataset.item !== undefined) {
+                    block.items = block.items || [];
+                    block.items[parseInt(el.dataset.item)] = el.value;
+                } else if (el.dataset.field) {
+                    block[el.dataset.field] = el.value;
+                }
+            });
+        }
+        function reRenderBlocks(key) {
+            collectCurrentValues(key);
+            const container = document.getElementById('edu-blocks-container');
+            if (!container) return;
+            const blocks = _editingBlocks[key] || [];
+            container.innerHTML = blocks.map((b, i) => renderBlock(b, i)).join('');
+            // Auto-resize textareas
+            container.querySelectorAll('textarea').forEach(t => autoResize(t));
+        }
+        function saveEduContent(key) {
+            collectCurrentValues(key);
+            if (!_editingBlocks[key]) return;
+            S.edu[key] = blocksToHtml(_editingBlocks[key]);
+            save();
+            notify('✅ Contenido guardado correctamente');
+            backToEduList();
+        }
+        function autoResize(el) {
+            el.style.height = 'auto';
+            el.style.height = el.scrollHeight + 'px';
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // INICIALIZACIÓN
+        // ═══════════════════════════════════════════════════════════════
+        load();
+        render();
+    </script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  MÓDULO GAMIFICACIÓN — usado por el frontend React (App.jsx)
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Usuario de la app (login/gamificación)
+model User {
+  id             Int       @id @default(autoincrement())
+  name           String
+  email          String    @unique
+  passwordHash   String?
+  xp             Int       @default(0)
+  level          Int       @default(1)
+  streak         Int       @default(0)
+  avatar         String?
+  lastVisit      DateTime?
+  // Datos del niño
+  childName      String?
+  childAge       Int?
+  childGrade     String?
+  // Datos del padre
+  parentName     String?
+  parentWhatsapp String?
+  photosConsent  Boolean   @default(false)
+  // Progreso serializado (arrays JSON como texto)
+  doneLessons    String?   @default("[]")  // IDs de lecciones completadas
+  perfectLessons String?   @default("[]")  // IDs con puntaje perfecto
+  achievements   String?   @default("[]")  // IDs de logros desbloqueados
+  moduleLinks    String?                   // JSON con vínculos de módulos
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("users")
+}
+
+// Unidad temática (agrupa lecciones prácticas)
+model Unit {
+  id       Int      @id @default(autoincrement())
+  name     String                           // Ej: "Historia de la Robótica"
+  icon     String?                          // Emoji o URL de ícono
+  order    Int      @default(0)
+  lessons  Lesson[]
+
+  @@map("units")
+}
+
+// Lección práctica (juego interactivo del frontend)
+model Lesson {
+  id          Int     @id @default(autoincrement())
+  unitId      Int
+  unit        Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  xp          Int     @default(10)          // XP que otorga al completarla
+  order       Int     @default(0)
+  // Contenido de actividades serializado como JSON
+  activities  String? @default("[]")
+
+  @@map("lessons")
+}
+
+// Logros / Achievements
+model Achievement {
+  id          Int     @id @default(autoincrement())
+  key         String  @unique                // Ej: "first_lesson", "xp_100"
+  title       String                         // Ej: "Primera Lección"
+  description String?
+  icon        String?                        // Emoji o URL
+  xpReward    Int     @default(0)
+
+  @@map("achievements")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  MÓDULO ACADÉMICO — estructura completa de cursos y evaluaciones
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum Genero {
+  MASCULINO
+  FEMENINO
+  OTRO
+}
+
+// Tipo de Usuario (Estudiante, Profesor, Administrador)
+model TipoUsuario {
+  id_tipo_usuario Int     @id @default(autoincrement())
+  nombre_tipo     String
+  descripcion     String
+  datos           Datos[]
+
+  @@map("tipo_usuario")
+}
+
+// Persona (alumno, profesor, administrador)
+model Datos {
+  id_persona       BigInt        @id @default(autoincrement())
+  nombre           String
+  apellido         String
+  cedula           String
+  telefono         String
+  email            String        @unique
+  genero           Genero
+  fecha_nacimiento DateTime
+  id_tipo_usuario  Int
+  tipo_usuario     TipoUsuario   @relation(fields: [id_tipo_usuario], references: [id_tipo_usuario])
+  cursos_profesor  Curso[]       @relation("ProfesorCursos")
+  inscripciones    Inscripcion[]
+  evaluaciones     Evaluacion[]
+
+  @@map("datos")
+}
+
+// Curso académico
+model Curso {
+  id_curso      Int              @id @default(autoincrement())
+  nombre_curso  String
+  descripcion   String
+  id_profesor   BigInt
+  profesor      Datos            @relation("ProfesorCursos", fields: [id_profesor], references: [id_persona])
+  requisitos    RequisitoCurso[]
+  inscripciones Inscripcion[]
+  lecciones     Leccion[]
+
+  @@map("curso")
+}
+
+// Requisitos de un curso
+model RequisitoCurso {
+  id_requisito          Int    @id @default(autoincrement())
+  id_curso              Int
+  curso                 Curso  @relation(fields: [id_curso], references: [id_curso])
+  descripcion_requisito String
+
+  @@map("requisito_curso")
+}
+
+// Inscripción de alumno a curso
+model Inscripcion {
+  id_inscripcion    BigInt   @id @default(autoincrement())
+  id_persona        BigInt
+  persona           Datos    @relation(fields: [id_persona], references: [id_persona])
+  id_curso          Int
+  curso             Curso    @relation(fields: [id_curso], references: [id_curso])
+  fecha_inscripcion DateTime
+
+  @@map("inscripcion")
+}
+
+// Lección académica (dentro de un curso)
+model Leccion {
+  id_leccion     Int     @id @default(autoincrement())
+  id_curso       Int
+  curso          Curso   @relation(fields: [id_curso], references: [id_curso])
+  nombre_leccion String
+  contenido      String
+  quizzes        Quiz[]
+
+  @@map("leccion")
+}
+
+// Quiz de una lección académica
+model Quiz {
+  id_quiz        Int          @id @default(autoincrement())
+  id_leccion     Int
+  leccion        Leccion      @relation(fields: [id_leccion], references: [id_leccion])
+  nombre_quiz    String
+  maximo_puntaje Decimal      @db.Decimal(5, 2)
+  preguntas      Pregunta[]
+  evaluaciones   Evaluacion[]
+
+  @@map("quiz")
+}
+
+// Pregunta de un quiz
+model Pregunta {
+  id_pregunta        Int     @id @default(autoincrement())
+  id_quiz            Int
+  quiz               Quiz    @relation(fields: [id_quiz], references: [id_quiz])
+  texto_pregunta     String
+  tipo_pregunta      String
+  puntaje_pregunta   Decimal @db.Decimal(5, 2)
+  respuesta_correcta String
+
+  @@map("pregunta")
+}
+
+// Evaluación (resultado de un quiz por una persona)
+model Evaluacion {
+  id_evaluacion    BigInt  @id @default(autoincrement())
+  id_quiz          Int
+  quiz             Quiz    @relation(fields: [id_quiz], references: [id_quiz])
+  id_persona       BigInt
+  persona          Datos   @relation(fields: [id_persona], references: [id_persona])
+  puntaje_obtenido Decimal @db.Decimal(5, 2)
+
+  @@map("evaluacion")
+}
